@@ -9,22 +9,21 @@ export const siteConfig = {
     vi: "Bát Tự Âm Dương",
     en: "Yin Yang Bazi",
   },
-  // Replace with your real Zalo, Facebook, and TikTok links
   socials: [
     {
       key: "zalo",
       label: "Zalo",
-      href: "https://zalo.me/0900000000",
+      href: "https://zalo.me/0708763253",
     },
     {
       key: "facebook",
       label: "Facebook",
-      href: "https://facebook.com",
+      href: "https://www.facebook.com/vuong.at.776685",
     },
     {
       key: "tiktok",
       label: "TikTok",
-      href: "https://tiktok.com",
+      href: "https://www.tiktok.com/@ltrnu15",
     },
   ] satisfies SocialLink[],
 };

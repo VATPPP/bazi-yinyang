@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
 
 function YinYangMark({ className = "h-7 w-7" }: { className?: string }) {
@@ -35,13 +36,25 @@ export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { locale, t, theme, toggleLocale, toggleTheme } = usePreferences();
+  const { user, profile, signOut } = useAuth();
+
+  const rawUserName =
+    profile?.display_name?.trim() ||
+    user?.email?.split("@")[0]?.trim() ||
+    "";
+  const userInitial = (rawUserName || "U").charAt(0).toUpperCase();
+  const accountLabel = user
+    ? locale === "vi"
+      ? "Xin chào"
+      : "Hello"
+    : t.nav.account;
+  const avatarUrl = profile?.avatar_url || null;
 
   const navItems = [
     { label: t.nav.chart, href: "/" },
     { label: t.nav.elements, href: "/ngu-hanh" },
     { label: t.nav.forum, href: "/dien-dan" },
     { label: t.nav.about, href: "/gioi-thieu" },
-    { label: t.nav.account, href: "/tai-khoan" },
   ];
 
   const isActive = (href: string) =>
@@ -80,6 +93,73 @@ export function Navbar() {
                 </Link>
               );
             })}
+
+            {/* Account item with hover dropdown */}
+            <div className="group relative">
+              <Link
+                href="/tai-khoan"
+                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[15px] whitespace-nowrap transition-colors ${
+                  isActive("/tai-khoan")
+                    ? "bg-[var(--jade-soft)] font-semibold text-[var(--jade)]"
+                    : "font-medium text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                <span>{accountLabel}</span>
+                {user && (
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--jade-soft)] text-[12px] font-bold text-[var(--jade)] ring-1 ring-[var(--border)]">
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={avatarUrl}
+                        alt={rawUserName || "Avatar"}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      userInitial
+                    )}
+                  </span>
+                )}
+              </Link>
+
+              <div className="invisible absolute right-0 top-full z-50 w-44 pt-2 opacity-0 transition-all duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                <div className="flex flex-col gap-1 rounded-2xl border border-[var(--border)] bg-[var(--panel-body)] p-1.5 shadow-lg">
+                  {user ? (
+                    <>
+                      <Link
+                        href="/tai-khoan"
+                        className="rounded-xl px-3 py-2 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)]"
+                      >
+                        {locale === "vi" ? "Quản lý tài khoản" : "Manage account"}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void signOut()}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-[var(--cinnabar)] transition-colors hover:bg-[var(--cinnabar)]/10"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        {t.account.signOutBtn}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/tai-khoan?mode=signin"
+                        className="rounded-xl bg-[var(--jade)] px-3 py-2 text-center text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                      >
+                        {t.account.signInBtn}
+                      </Link>
+                      <Link
+                        href="/tai-khoan?mode=signup"
+                        className="rounded-xl px-3 py-2 text-center text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)]"
+                      >
+                        {t.account.tabSignUp}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
           </nav>
 
           <div className="flex items-center gap-1.5 border-l border-[var(--border)] pl-3">
@@ -164,6 +244,46 @@ export function Navbar() {
                 </Link>
               );
             })}
+
+            <Link
+              href="/tai-khoan"
+              onClick={() => setOpen(false)}
+              className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[15px] transition-colors ${
+                isActive("/tai-khoan")
+                  ? "bg-[var(--jade-soft)] font-semibold text-[var(--jade)]"
+                  : "font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+              }`}
+            >
+              <span>{accountLabel}</span>
+              {user && (
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--jade-soft)] text-[11.5px] font-bold text-[var(--jade)] ring-1 ring-[var(--border)]">
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={rawUserName || "Avatar"}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    userInitial
+                  )}
+                </span>
+              )}
+            </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  void signOut();
+                }}
+                className="flex items-center gap-2 rounded-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--cinnabar)] transition-colors hover:bg-[var(--cinnabar)]/10"
+              >
+                <LogOut className="h-4 w-4" />
+                {t.account.signOutBtn}
+              </button>
+            )}
           </div>
         </nav>
       )}

@@ -1,21 +1,83 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePreferences } from "@/components/PreferencesProvider";
+import { BaziForm } from "@/components/bazi/BaziForm";
+import { BaziChartResultView } from "@/components/bazi/BaziChartResultView";
+import { calculateBaziChart, type BaziInput } from "@/lib/bazi/engine";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { savedChartToBaziInput } from "@/lib/supabase/types";
+
+const DEFAULT_INPUT: BaziInput = {
+  name: "",
+  calendarType: "solar",
+  year: 1995,
+  month: 5,
+  day: 15,
+  isLeapMonth: false,
+  timeMode: "exact",
+  hour: 10,
+  minute: 30,
+  shichenIndex: 5,
+  gender: "male",
+  tzOffsetHours: 7,
+};
 
 export function HomeView() {
   const { t } = usePreferences();
+  const [input, setInput] = useState<BaziInput | null>(null);
+  const [formSeed, setFormSeed] = useState<{ key: string; value: BaziInput }>({
+    key: "default",
+    value: DEFAULT_INPUT,
+  });
+
+  // Load a saved chart when navigated from /tai-khoan with ?chart=<id>.
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const params = new URLSearchParams(window.location.search);
+    const chartId = params.get("chart");
+    if (!chartId) return;
+
+    let active = true;
+    const loadSaved = async () => {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data, error } = await supabase
+          .from("saved_charts")
+          .select("*")
+          .eq("id", chartId)
+          .maybeSingle();
+        if (error || !data || !active) return;
+        const nextInput = savedChartToBaziInput(data);
+        setFormSeed({ key: data.id, value: nextInput });
+        setInput(nextInput);
+      } catch {
+        // Ignore invalid or unauthorized chart IDs silently.
+      }
+    };
+    void loadSaved();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const chart = useMemo(() => (input ? calculateBaziChart(input) : null), [input]);
+  const chartKey = chart
+    ? `${chart.solarDate.year}-${chart.solarDate.month}-${chart.solarDate.day}-${chart.timeMode}-${chart.hour}-${chart.minute}-${chart.shichenIndex}-${chart.gender}-${chart.name}`
+    : "";
 
   return (
-    <div className="space-y-10">
-      <section className="space-y-4">
+    <div className="space-y-9">
+      <section className="space-y-3.5">
         <h1 className="font-serif text-[28px] leading-snug font-bold text-[var(--ink)] sm:text-[36px] lg:text-[40px] lg:whitespace-nowrap">
           {t.home.title}
         </h1>
         <p className="text-[16px] leading-relaxed text-[var(--muted)] sm:text-[17px]">
           {t.home.subtitle}
         </p>
-        <div className="flex flex-wrap items-center gap-3.5 pt-2">
+        <div className="flex flex-wrap items-center gap-3.5 pt-1">
           <Link
             href="/ngu-hanh"
             className="rounded-lg bg-[var(--jade)] px-6 py-3 text-[16px] font-semibold text-white transition-opacity hover:opacity-90"
@@ -31,39 +93,15 @@ export function HomeView() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
-        <div className="flex flex-col justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)]/70 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-          <h2 className="font-serif text-lg font-bold text-[var(--ink)]">
-            {t.home.previewTitle}
-          </h2>
-          <span className="text-[13px] font-medium text-[var(--muted)]">
-            {t.home.previewStatus}
-          </span>
-        </div>
+      <BaziForm
+        key={formSeed.key}
+        initialValue={formSeed.value}
+        onCalculate={setInput}
+      />
 
-        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-y-0">
-          {t.home.pillars.map((pillar) => (
-            <div key={pillar.label} className="px-4 py-6 text-center">
-              <p className="text-[13px] font-semibold text-[var(--muted)]">
-                {pillar.label}
-              </p>
-              <p className="mt-2 font-serif text-2xl font-bold text-[var(--ink)]">
-                {pillar.stem}
-              </p>
-              <p className="font-serif text-2xl font-bold text-[var(--jade)]">
-                {pillar.branch}
-              </p>
-              <p className="mt-2 text-[13px] text-[var(--muted)]">
-                {pillar.element}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="border-t border-[var(--border)] px-5 py-3.5 text-[13px] text-[var(--muted)] sm:px-6">
-          {t.home.previewFooter}
-        </div>
-      </section>
+      {chart && input && (
+        <BaziChartResultView key={chartKey} chart={chart} input={input} />
+      )}
     </div>
   );
 }

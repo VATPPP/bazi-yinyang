@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
+import { AuthProvider } from "@/components/AuthProvider";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Bát Tự Âm Dương",
   },
   description:
-    "Bazi chart generator and Five Elements reference in UTC+7.",
+    "Bazi chart generator and Five Elements reference grounded in classical Ziping treatises.",
 };
 
 // Apply saved theme and locale before hydration to avoid flash
@@ -59,13 +60,15 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-full flex-col bg-[var(--bg)] text-[var(--ink)]">
         <PreferencesProvider>
-          <Navbar />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
-            <div className="content-frame rounded-2xl p-6 sm:rounded-3xl sm:p-10">
-              {children}
-            </div>
-          </main>
-          <Footer />
+          <AuthProvider>
+            <Navbar />
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
+              <div className="content-frame rounded-2xl p-6 sm:rounded-3xl sm:p-10">
+                {children}
+              </div>
+            </main>
+            <Footer />
+          </AuthProvider>
         </PreferencesProvider>
       </body>
     </html>

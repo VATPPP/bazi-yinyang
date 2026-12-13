@@ -14,8 +14,8 @@ export function AboutView() {
             body: "Mọi thuật ngữ Bát Tự và Ngũ hành đều giải thích gọn gàng để bạn tự chiêm nghiệm, không dùng ngôn từ hù dọa.",
           },
           {
-            title: "Chuẩn giờ Việt Nam (UTC+7)",
-            body: "Lá số được tính theo mốc Tiết Khí và múi giờ Việt Nam để hạn chế sai lệch ở ranh giới giờ sinh và ngày chuyển tháng.",
+            title: "Kế thừa cổ thư Tử Bình kinh điển",
+            body: "Thuật toán an lá số và luận giải tham chiếu hệ thống cổ thư chính thống được kiểm chứng rộng rãi (Tử Bình Chân Thuyên, Trích Thiên Tủy, Uyên Hải Tử Bình, Tam Mệnh Thông Hội, Cùng Thông Bảo Giám).",
           },
         ]
       : [
@@ -24,8 +24,8 @@ export function AboutView() {
             body: "Bazi and Five Elements concepts are explained simply for personal reflection, without fear-based language.",
           },
           {
-            title: "Built for UTC+7",
-            body: "Charts follow solar terms aligned to Vietnam time (UTC+7) to avoid shifts near hour and month boundaries.",
+            title: "Grounded in classical Ziping canon",
+            body: "Chart calculations and frameworks follow verified classical Chinese Bazi treatises widely studied for centuries (Ziping Zhenquan, Di Tian Sui, Yuanhai Ziping, Sanming Tonghui, Qiongtong Baojian).",
           },
         ];
 
@@ -66,13 +66,6 @@ export function AboutView() {
           {t.about.contactTitle}
         </h2>
         <SocialLinks variant="detailed" />
-        <p className="text-[13px] text-[var(--muted)]">
-          {t.about.configHintPrefix}{" "}
-          <code className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[var(--ink)]">
-            src/lib/site-config.ts
-          </code>
-          .
-        </p>
       </section>
     </div>
   );
