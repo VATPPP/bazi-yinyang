@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f1efea;
+  --surface: #fcfbf9;
+  --surface-muted: #f4f2ee;
+  --panel-body: #ffffff;
+  --border: #e5e1d8;
+  --ink: #1f1e1b;
+  --muted: #646058;
+  --jade: #28594a;
+  --jade-soft: #e2eeea;
+  --cinnabar: #b24f3c;
+  --shadow-card: 0 10px 30px -20px rgba(31, 30, 27, 0.14),
+    0 1px 4px rgba(31, 30, 27, 0.04);
+
+  /* Five Elements palette (light) */
+  --el-kim: #a47e2c;
+  --el-moc: #2f6e4e;
+  --el-thuy: #2b5d7d;
+  --el-hoa: #b5483a;
+  --el-tho: #8a643e;
+}
+
+[data-theme="dark"] {
+  --bg: #141716;
+  --surface: #1e2321;
+  --surface-muted: #323a36;
+  --panel-body: #282f2c;
+  --border: #414b46;
+  --ink: #f3efe7;
+  --muted: #bab5ab;
+  --jade: #7ec4ab;
+  --jade-soft: #223b32;
+  --cinnabar: #e48c78;
+  --shadow-card: 0 18px 42px -18px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset;
+
+  /* Five Elements palette (dark) */
+  --el-kim: #e0bd6d;
+  --el-moc: #74c79a;
+  --el-thuy: #80bae0;
+  --el-hoa: #e8897a;
+  --el-tho: #d2aa7f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-jade: var(--jade);
+  --color-jade-soft: var(--jade-soft);
+  --color-cinnabar: var(--cinnabar);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-noto-serif), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-x: hidden;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.content-frame {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+::selection {
+  background-color: var(--jade-soft);
+  color: var(--jade);
 }
