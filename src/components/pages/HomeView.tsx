@@ -85,7 +85,7 @@ export function HomeView() {
             {t.home.primaryCta}
           </Link>
           <Link
-            href="/gioi-thieu"
+            href="/#footer-contact"
             className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-6 py-3 text-[16px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)]"
           >
             {t.home.secondaryCta}

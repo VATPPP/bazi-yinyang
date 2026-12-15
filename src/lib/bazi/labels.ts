@@ -152,7 +152,7 @@ export function getBaziLabels(locale: Locale) {
         "Thần Sát chỉ đóng vai trò tham khảo phụ trợ, cần đọc cùng toàn cục Ngũ hành và Đại Vận.",
       warningsTitle: "Lưu ý ranh giới tính toán",
       watermarkFooter:
-        "Bát Tự Âm Dương · bazi-yinyang.vercel.app · Tham chiếu cổ thư kinh điển (Tử Bình Chân Thuyên · Trích Thiên Tủy · Tam Mệnh Thông Hội)",
+        "Bát Tự Vương Giả · bazi-yinyang.vercel.app · Tham chiếu cổ thư kinh điển (Tử Bình Chân Thuyên · Trích Thiên Tủy · Tam Mệnh Thông Hội)",
     };
   }
 
@@ -246,6 +246,6 @@ export function getBaziLabels(locale: Locale) {
       "Symbolic stars are secondary references and should always be read alongside overall Five Elements balance.",
     warningsTitle: "Calculation boundary notes",
     watermarkFooter:
-      "Yin Yang Bazi · bazi-yinyang.vercel.app · Grounded in Classical Bazi Canon (Ziping Zhenquan · Di Tian Sui · Sanming Tonghui)",
+      "Vuong Gia Bazi · bazi-yinyang.vercel.app · Grounded in Classical Bazi Canon (Ziping Zhenquan · Di Tian Sui · Sanming Tonghui)",
   };
 }

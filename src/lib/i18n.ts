@@ -2,7 +2,7 @@ export type Locale = "vi" | "en";
 
 export const messages = {
   vi: {
-    brand: "Bát Tự Âm Dương",
+    brand: "Bát Tự Vương Giả",
     nav: {
       chart: "Lập lá số",
       elements: "Ngũ hành hợp kị",
@@ -19,14 +19,7 @@ export const messages = {
     footer: {
       tagline: "Hiểu mệnh để an tâm, không để lo âu.",
       disclaimer: "Nội dung trên trang mang tính tham khảo và chiêm nghiệm.",
-      menu: "Danh mục",
-      contact: "Liên hệ",
-    },
-    socials: {
-      zalo: "0708 763 253",
-      facebook: "Facebook cá nhân",
-      tiktok: "@ltrnu15",
-      open: "Mở →",
+      connectTitle: "Kết nối với chúng tôi",
     },
     home: {
       title: "Lập lá số Bát Tự và tra cứu Ngũ hành",
@@ -39,6 +32,12 @@ export const messages = {
       title: "Ngũ hành hợp kị",
       subtitle:
         "Tổng quan về Kim, Mộc, Thủy, Hỏa, Thổ để tham khảo khi chọn màu sắc, hướng và môi trường sống hàng ngày.",
+      upcomingTag: "Sắp ra mắt",
+      comingSoonBadge: "Tính năng sớm ra mắt · 2027",
+      comingSoonDesc:
+        "Chuyên mục này đang được đội ngũ Bát Tự Vương Giả hoàn thiện từ cổ thư Tử Bình và trải nghiệm thực chiến. Trong lúc chờ ra mắt, bạn có thể lập lá số lưu sẵn hoặc tra cứu Ngũ hành hợp kị ngay.",
+      backToElements: "Xem Ngũ hành hợp kị",
+      goToChart: "Lập lá số",
     },
     forum: {
       title: "Diễn đàn hỏi đáp",
@@ -104,18 +103,64 @@ export const messages = {
       contactPageBtn: "Xem kênh liên hệ",
       editedTag: "đã sửa",
       adminBadge: "Quản trị viên",
-      adminReplyName: "Bát Tự Âm Dương",
+      adminReplyName: "Bát Tự Vương Giả",
       validationPost: "Tiêu đề tối thiểu 3 ký tự và nội dung tối thiểu 5 ký tự.",
       validationComment: "Vui lòng nhập nội dung giải đáp.",
       actionError: "Không thể thực hiện thao tác. Vui lòng thử lại.",
     },
     about: {
-      title: "Giới thiệu về Bát Tự Âm Dương",
-      description:
-        "Không gian lập lá số Bát Tự, tra cứu Ngũ hành hợp kị và trao đổi kiến thức phong thuỷ hiện đại, gần gũi và dễ hiểu.",
-      p1: "Bát Tự và Ngũ hành là công cụ tham khảo để hiểu rõ nhịp điệu bản thân, không phải lời phán xét cứng nhắc. Mọi nội dung ở đây đều hướng tới sự bình tĩnh, dễ hiểu và gần gũi với đời sống hiện đại.",
-      p2: "Nếu bạn cần trao đổi riêng về lá số hoặc góp ý cho web, có thể nhắn trực tiếp qua Zalo, Facebook hoặc TikTok bên dưới.",
-      contactTitle: "Kênh liên hệ",
+      heroBadge: "Bát Tự Vương Giả · Since 2027",
+      ctaChart: "Lập lá số ngay",
+      ctaElements: "Ngũ hành hợp kị",
+      bannerAlt: "Bát Tự Vương Giả — Lớn lên từ đống tro tàn",
+      introTag: "Sứ mệnh",
+      introTitle: "1. Giới thiệu",
+      introP1:
+        "Có những giai đoạn cuộc đời, mọi thứ như sụp đổ cùng lúc. Bạn không cần ai phán xét. Bạn chỉ muốn hiểu vì sao mình đang đi qua những điều này.",
+      introP2: "Đó chính là lý do tại sao chúng tôi có mặt ở đây.",
+      storyTag: "Khởi nguồn",
+      storyTitle: "2. Câu chuyện thành lập",
+      storyP1: "Bát Tự Vương Giả ra đời năm 2027, do Vương Đạt sáng lập.",
+      storyP2:
+        "Anh không xuất thân từ gia đình thầy bói hay phong thủy. Anh là một người ngoài cuộc, bước vào Bát Tự trong lúc cuộc đời nhiều biến cố nhất, khi không còn chỗ nào để bám víu. Anh tìm đến Bát Tự không phải để tìm một lời phán xét, mà để hiểu mình hơn, để biết vì sao mọi chuyện lại đi như vậy.",
+      storyP3:
+        "Kiến thức – Kinh nghiệm – Trải nghiệm là những gì anh không có. Điều anh có là một ý chí kiên cường: học từng ngày, luận từng lá số, và mong một ngày có thể đồng hành cùng những người đang đi qua giai đoạn giống mình.",
+      expTag: "Giá trị cốt lõi",
+      expTitle: "3. Kinh nghiệm",
+      expStat: "4 năm",
+      expStatLabel: "Thực chiến & thành thật",
+      expP1:
+        "Với kinh nghiệm 4 năm ít ỏi của mình, không khoác lên mình những sự bóng bẩy của những thầy khác ngoài kia. Anh chọn thành thật vì người đọc lá số cho bạn nên là người bạn tin được.",
+      testimonialsTag: "Niềm tin",
+      testimonialsTitle: "4. Cảm nhận khách hàng",
+      testimonialsSub:
+        "Hàng ngàn khách hàng đã thấu hiểu bản mệnh, khai thông tài vận và định hướng tương lai.",
+      testimonials: [
+        {
+          name: "Anh Minh Quân",
+          role: "Kinh doanh tự do · Hà Nội",
+          tag: "Kinh doanh & Tài vận",
+          avatar: "/images/clients/client-1.jpg",
+          quote:
+            "Xem Bát Tự bên Bát Tự Vương Giả giúp em hiểu rõ điểm mạnh, điểm yếu của bản mệnh. Đúng năm hạn được Bát Tự Vương Giả dặn dò phòng tránh và đầu tư đúng thời điểm, công việc kinh doanh năm nay khởi sắc hẳn. Rất biết ơn sự tận tâm của Bát Tự Vương Giả!",
+        },
+        {
+          name: "Anh Hải Đăng",
+          role: "Sáng tạo nội dung · TP.HCM",
+          tag: "Sự nghiệp & Ngũ hành",
+          avatar: "/images/clients/client-2.jpg",
+          quote:
+            "Trước giờ mình chỉ nghe nói chứ chưa từng luận Bát Tự. Bát Tự Vương Giả xem rất chi tiết, chỉ rõ vận trình từng năm và ngũ hành hợp mệnh. Nhờ vậy mình biết cách điều chỉnh công việc, tâm lý vững vàng và đón nhận nhiều cơ hội tốt hơn.",
+        },
+        {
+          name: "Anh Hoàng Long",
+          role: "Kỹ sư công nghệ · Đà Nẵng",
+          tag: "Định hướng & Gia đạo",
+          avatar: "/images/clients/client-3.jpg",
+          quote:
+            "Buổi luận giải Bát Tự giúp tôi gỡ rối hoàn toàn về định hướng tương lai và gia đạo. Bát Tự Vương Giả phân tích khoa học, thực tế, không hề mê tín hay áp đặt. Nhận ra điểm rơi tài vận để chuẩn bị kỹ càng là điều may mắn nhất!",
+        },
+      ],
     },
     account: {
       title: "Tài khoản",
@@ -148,7 +193,7 @@ export const messages = {
       signOutBtn: "Đăng xuất",
       chartsTitle: "Lá số đã lưu",
       chartsEmpty:
-        "Bạn chưa lưu lá số nào. Hãy lập lá số ở trang chủ rồi bấm Lưu lá số.",
+        "Bạn chưa lưu lá số nào. Hãy lập lá số ở mục Lập lá số rồi bấm Lưu lá số.",
       goToChartBtn: "Lập lá số ngay",
       openChartBtn: "Mở lá số",
       deleteChartBtn: "Xóa",
@@ -164,7 +209,7 @@ export const messages = {
     },
   },
   en: {
-    brand: "Yin Yang Bazi",
+    brand: "Vuong Gia Bazi",
     nav: {
       chart: "Bazi Chart",
       elements: "Five Elements",
@@ -181,14 +226,7 @@ export const messages = {
     footer: {
       tagline: "Understand your rhythm for clarity, not anxiety.",
       disclaimer: "Content is for reference and personal reflection.",
-      menu: "Navigation",
-      contact: "Contact",
-    },
-    socials: {
-      zalo: "0708 763 253",
-      facebook: "Facebook Profile",
-      tiktok: "@ltrnu15",
-      open: "Open →",
+      connectTitle: "Connect with us",
     },
     home: {
       title: "Generate Bazi charts & Five Elements",
@@ -201,6 +239,12 @@ export const messages = {
       title: "Five Elements Guide",
       subtitle:
         "Overview of Metal, Wood, Water, Fire, and Earth for daily balance in colors, directions, and surroundings.",
+      upcomingTag: "Soon",
+      comingSoonBadge: "Coming Soon · 2027",
+      comingSoonDesc:
+        "Our team is crafting this module from classical Ziping treatises and practical readings. While it is in development, generate and save your Bazi chart or explore the Five Elements guide.",
+      backToElements: "Explore Five Elements",
+      goToChart: "Generate chart",
     },
     forum: {
       title: "Q&A Forum",
@@ -266,18 +310,64 @@ export const messages = {
       contactPageBtn: "Contact channels",
       editedTag: "edited",
       adminBadge: "Admin",
-      adminReplyName: "Yin Yang Bazi",
+      adminReplyName: "Vuong Gia Bazi",
       validationPost: "Title needs at least 3 characters and details at least 5 characters.",
       validationComment: "Please enter a reply.",
       actionError: "Action failed. Please try again.",
     },
     about: {
-      title: "About Yin Yang Bazi",
-      description:
-        "A clean, modern space for Bazi chart generation, Five Elements lookup, and practical discussion.",
-      p1: "Bazi and the Five Elements are tools for self-reflection, not rigid predictions. Everything here aims to stay calm, readable, and relevant to modern life.",
-      p2: "For private chart inquiries or feedback, reach out via Zalo, Facebook, or TikTok below.",
-      contactTitle: "Contact channels",
+      heroBadge: "Vuong Gia Bazi · Since 2027",
+      ctaChart: "Generate Bazi Chart",
+      ctaElements: "Five Elements",
+      bannerAlt: "Vuong Gia Bazi — Rising from the ashes",
+      introTag: "Purpose",
+      introTitle: "1. Introduction",
+      introP1:
+        "There are chapters in life where everything seems to fall apart at once. You do not need judgment — you simply want to understand why you are walking through it.",
+      introP2: "That is exactly why we are here.",
+      storyTag: "Origin",
+      storyTitle: "2. Our Founding Story",
+      storyP1: "Vuong Gia Bazi was founded in 2027 by Vuong Dat.",
+      storyP2:
+        "He did not come from a lineage of fortune tellers or feng shui masters. He entered Bazi as an outsider during his most turbulent season, with nowhere else to hold on. He turned to Bazi not for fatalistic verdicts, but to understand himself and see why events unfolded the way they did.",
+      storyP3:
+        "Knowledge, experience, and credentials were things he did not start with. What he had was relentless resolve: studying every single day, reading chart after chart, hoping to one day walk beside people facing the same storms.",
+      expTag: "Core Value",
+      expTitle: "3. Experience",
+      expStat: "4 Years",
+      expStatLabel: "Honest, grounded practice",
+      expP1:
+        "With four humble years of practice and none of the polished mystique others wear, he chooses honesty above all — because the person reading your chart should be someone you can truly trust.",
+      testimonialsTag: "Trust",
+      testimonialsTitle: "4. Client Stories",
+      testimonialsSub:
+        "Real reflections from clients who gained clarity on their strengths, timing, and direction.",
+      testimonials: [
+        {
+          name: "Minh Quan",
+          role: "Business Owner · Hanoi",
+          tag: "Business & Timing",
+          avatar: "/images/clients/client-1.jpg",
+          quote:
+            "Reading my Bazi with Vuong Gia Bazi helped me clearly see my strengths and blind spots. During a challenging year, following their advice on risk control and timing turned my business around. Truly grateful for their dedication!",
+        },
+        {
+          name: "Hai Dang",
+          role: "Content Creator · HCMC",
+          tag: "Career & Elements",
+          avatar: "/images/clients/client-2.jpg",
+          quote:
+            "I had only heard of Bazi before and never tried a full reading. Vuong Gia Bazi broke down each annual cycle and favorable element in practical detail, helping me adjust my career rhythm and stay grounded for better opportunities.",
+        },
+        {
+          name: "Hoang Long",
+          role: "Software Engineer · Da Nang",
+          tag: "Clarity & Family",
+          avatar: "/images/clients/client-3.jpg",
+          quote:
+            "The session untangled my confusion around career direction and family balance. Vuong Gia Bazi explains things logically and practically — zero superstition or pressure. Knowing when financial momentum arrives was priceless!",
+        },
+      ],
     },
     account: {
       title: "Account",
@@ -309,7 +399,7 @@ export const messages = {
       signOutBtn: "Sign out",
       chartsTitle: "Saved charts",
       chartsEmpty:
-        "No saved charts yet. Generate a chart on the home page and click Save chart.",
+        "No saved charts yet. Generate a chart on the Bazi Chart page and click Save chart.",
       goToChartBtn: "Generate a chart",
       openChartBtn: "Open chart",
       deleteChartBtn: "Delete",

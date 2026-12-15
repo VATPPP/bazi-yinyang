@@ -567,7 +567,7 @@ export function AccountView() {
             <div className="space-y-4 py-4 text-center">
               <p className="text-[14px] text-[var(--muted)]">{A.chartsEmpty}</p>
               <Link
-                href="/"
+                href="/lap-la-so"
                 className="inline-flex rounded-xl bg-[var(--jade)] px-5 py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
               >
                 {A.goToChartBtn}
@@ -599,7 +599,7 @@ export function AccountView() {
 
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/?chart=${row.id}`}
+                      href={`/lap-la-so?chart=${row.id}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[13.5px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--jade)]/60 hover:bg-[var(--surface-muted)]"
                     >
                       {A.openChartBtn}

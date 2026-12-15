@@ -55,8 +55,8 @@
   --color-jade: var(--jade);
   --color-jade-soft: var(--jade-soft);
   --color-cinnabar: var(--cinnabar);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-noto-serif), Georgia, serif;
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
 }
 
 html {

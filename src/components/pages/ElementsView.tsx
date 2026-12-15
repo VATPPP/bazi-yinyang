@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ElementsCategorySidebar } from "@/components/ElementsCategorySidebar";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { Select } from "@/components/Select";
 import {
@@ -107,8 +108,10 @@ export function ElementsView() {
     relation === "b_generates_a";
 
   return (
-    <div className="space-y-10">
-      <header className="max-w-2xl space-y-2.5">
+    <div className="grid gap-8 lg:grid-cols-[268px_minmax(0,1fr)] lg:items-start">
+      <ElementsCategorySidebar />
+      <div className="space-y-9">
+        <header className="max-w-2xl space-y-2.5">
         <h1 className="font-serif text-3xl font-bold text-[var(--ink)]">
           {t.elements.title}
         </h1>
@@ -334,6 +337,7 @@ export function ElementsView() {
           </p>
         </div>
       </section>
+      </div>
     </div>
   );
 }

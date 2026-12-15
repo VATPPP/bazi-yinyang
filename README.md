@@ -1,4 +1,4 @@
-# Yin Yang Bazi — Bát Tự Âm Dương
+# Vuong Gia Bazi — Bát Tự Vương Giả
 
 A modern, bilingual (**VI / EN**) web application for generating classical **Four Pillars of Destiny (Bazi / Tứ Trụ)** charts, exploring **Five Elements (Ngũ Hành)** compatibility, saving personal charts, and asking anonymous consulting questions.
 
@@ -8,13 +8,15 @@ A modern, bilingual (**VI / EN**) web application for generating classical **Fou
 
 ## Features
 
-- **Bazi Chart Generator (`/`)**
+- **Brand Story & Landing Page (`/`)**
+  - Introduces the founding story, experience, client testimonials, and direct contact channels.
+- **Bazi Chart Generator (`/lap-la-so`)**
   - Supports Solar and Lunar calendar input (including leap months), exact birth time, traditional 2-hour Shichen branches, or unknown birth hour.
   - Zero-dependency TypeScript astronomy engine implementing Jean Meeus solar longitude (24 Solar Terms / Jie boundaries) and New Moon lunar calendar calculations.
   - Displays Four Pillars, Ten Gods, Hidden Stems (60/30/10 weights), Na Yin, 12 Life Stages, Day Master strength, 10-year Luck Cycles (Da Yun) & Annual Pillars (Liu Nian), Stem/Branch Interactions, and 22 Shen Sha stars.
   - Exports high-resolution PNG chart posters directly on the client.
-- **Five Elements Guide (`/ngu-hanh`)**
-  - Interactive breakdown of Metal, Wood, Water, Fire, and Earth attributes, colors, directions, and an instant 2-element compatibility checker.
+- **Five Elements & Upcoming Modules (`/ngu-hanh`, `/ngu-hanh/[slug]`)**
+  - Interactive breakdown of Metal, Wood, Water, Fire, and Earth attributes, colors, directions, and an instant 2-element compatibility checker, alongside upcoming analysis sections (Wealth, Marriage, Career, Health, Longevity).
 - **Anonymous Q&A Consulting Forum (`/dien-dan`)**
   - Signed-in users can submit questions (optionally attaching a saved chart) while staying completely anonymous to public visitors.
   - Admin accounts can inspect author details and post up to 2 focused replies per question, enforced at both the UI and database trigger levels.

@@ -36,16 +36,13 @@ interface BaziChartResultViewProps {
 
 type DetailTab = "luck" | "interactions" | "shensha";
 
-// Static reference year for default luck cycle highlight (keeps SSR deterministic).
-const REFERENCE_YEAR = 2026;
-
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-function getDefaultLuckIndex(chart: BaziChartResult): number {
+function getDefaultLuckIndex(chart: BaziChartResult, currentYear: number): number {
   const matchIdx = chart.luckCycles.steps.findIndex(
-    (s) => REFERENCE_YEAR >= s.startYear && REFERENCE_YEAR <= s.endYear,
+    (s) => currentYear >= s.startYear && currentYear <= s.endYear,
   );
   if (matchIdx >= 0) return matchIdx;
   const firstMain = chart.luckCycles.steps.findIndex((s) => !s.isPreLuck);
@@ -56,6 +53,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   const { locale, theme } = usePreferences();
   const { configured, user } = useAuth();
   const L = getBaziLabels(locale);
+  const currentYear = new Date().getFullYear();
 
   const exportRef = useRef<HTMLDivElement>(null);
   const [exportStatus, setExportStatus] = useState<
@@ -66,14 +64,14 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   >("idle");
   const [activeTab, setActiveTab] = useState<DetailTab>("luck");
   const [selectedLuckIdx, setSelectedLuckIdx] = useState<number>(() =>
-    getDefaultLuckIndex(chart),
+    getDefaultLuckIndex(chart, new Date().getFullYear()),
   );
 
   // Guard index if chart length changed.
   const safeLuckIdx =
     selectedLuckIdx < chart.luckCycles.steps.length
       ? selectedLuckIdx
-      : getDefaultLuckIndex(chart);
+      : getDefaultLuckIndex(chart, currentYear);
   const activeLuckStep = chart.luckCycles.steps[safeLuckIdx];
 
   const solarStr = `${pad2(chart.solarDate.day)}/${pad2(chart.solarDate.month)}/${chart.solarDate.year}`;
@@ -142,7 +140,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-|-$/g, "")
         : `${chart.solarDate.year}-${pad2(chart.solarDate.month)}-${pad2(chart.solarDate.day)}`;
-      link.download = `bazi-chart-${slug || "export"}.png`;
+      link.download = `bat-tu-vuong-gia-${slug || "export"}.png`;
       link.href = dataUrl;
       link.click();
       setExportStatus("done");
@@ -262,22 +260,22 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
         {/* Four Pillars Table */}
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
           {/* Chart Metadata Header (included in PNG export) */}
-          <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5 text-[13px] sm:px-6">
+          <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-3 text-[12px] sm:px-6 sm:py-3.5 sm:text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-serif text-[15.5px] font-bold text-[var(--ink)]">
+                <span className="font-serif text-[14.5px] font-bold text-[var(--ink)] sm:text-[15.5px]">
                   {chart.name ? chart.name : L.chartTitle}
                 </span>
-                <span className="rounded-full bg-[var(--jade-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--jade)]">
+                <span className="rounded-full bg-[var(--jade-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jade)] sm:text-[11.5px]">
                   {chart.polarityLabel[locale]}
                 </span>
               </div>
-              <span className="text-[12px] font-medium text-[var(--muted)]">
-                {locale === "vi" ? "Bát Tự Âm Dương" : "Yin Yang Bazi"}
+              <span className="text-[11.5px] font-medium text-[var(--muted)] sm:text-[12px]">
+                {locale === "vi" ? "Bát Tự Vương Giả" : "Vuong Gia Bazi"}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[var(--ink)]">
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink)]">
                 <span>
                   <strong className="font-semibold text-[var(--muted)]">
                     {L.solarShort}:{" "}
@@ -309,237 +307,255 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
             </div>
           </div>
 
-          {/* Pillars Grid */}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-center">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-[13px] font-semibold text-[var(--muted)]">
-                  <th className="w-28 px-4 py-3 text-left font-semibold">
-                    {locale === "vi" ? "Tứ Trụ" : "Pillars"}
-                  </th>
-                  {pillarsOrdered.map(({ key }) => (
-                    <th
-                      key={key}
-                      className={`px-3 py-3 font-semibold ${
-                        key === "day"
-                          ? "bg-[var(--jade-soft)]/55 text-[var(--jade)]"
-                          : ""
-                      }`}
-                    >
+          {/* Pillars Grid (fits all 4 pillars cleanly on mobile without horizontal overflow) */}
+          <table className="w-full table-fixed border-collapse text-center">
+            <colgroup>
+              <col className="w-[54px] sm:w-[116px]" />
+              <col />
+              <col />
+              <col />
+              <col />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] font-semibold text-[var(--muted)] sm:text-[13px]">
+                <th className="px-2 py-2 text-left font-semibold sm:px-4 sm:py-3">
+                  {locale === "vi" ? "Tứ Trụ" : "Pillars"}
+                </th>
+                {pillarsOrdered.map(({ key }) => (
+                  <th
+                    key={key}
+                    className={`px-1 py-2 font-semibold sm:px-3 sm:py-3 ${
+                      key === "day"
+                        ? "bg-[var(--jade-soft)]/55 text-[var(--jade)]"
+                        : ""
+                    }`}
+                  >
+                    <span className="sm:hidden">
+                      {PILLAR_SHORT_LABELS[key][locale]}
+                    </span>
+                    <span className="hidden sm:inline">
                       {PILLAR_LABELS[key][locale]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)] text-[14px]">
-                {/* Ten God row */}
-                <tr>
-                  <td className="px-4 py-3 text-left text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowTenGod}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)] text-[11px] sm:text-[14px]">
+              <tr>
+                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
+                  {L.rowTenGod}
+                </td>
+                {pillarsOrdered.map(({ key, data }) => (
+                  <td
+                    key={key}
+                    className={`px-1 py-2 leading-tight font-semibold sm:px-3 sm:py-3 ${
+                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                    }`}
+                  >
+                    {!data ? (
+                      <span className="text-[var(--muted)]">—</span>
+                    ) : data.tenGod === "self" ? (
+                      <span className="inline-block rounded-full bg-[var(--jade-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--jade)] sm:px-2.5 sm:text-[12px]">
+                        {L.dayMasterBadge}
+                      </span>
+                    ) : (
+                      <span className="text-[var(--ink)]">
+                        {TEN_GODS[data.tenGod].short[locale]}
+                      </span>
+                    )}
                   </td>
-                  {pillarsOrdered.map(({ key, data }) => (
+                ))}
+              </tr>
+
+              <tr>
+                <td className="px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
+                  {L.rowStem}
+                </td>
+                {pillarsOrdered.map(({ key, data }) => {
+                  if (!data) {
+                    return (
+                      <td
+                        key={key}
+                        className="px-1 py-2.5 font-serif text-lg font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-xl"
+                      >
+                        ?
+                      </td>
+                    );
+                  }
+                  const stem = STEMS[data.stemIndex];
+                  return (
                     <td
                       key={key}
-                      className={`px-3 py-3 font-semibold ${
+                      className={`px-1 py-2.5 sm:px-3 sm:py-4 ${
                         key === "day" ? "bg-[var(--jade-soft)]/30" : ""
                       }`}
                     >
-                      {!data ? (
-                        <span className="text-[var(--muted)]">—</span>
-                      ) : data.tenGod === "self" ? (
-                        <span className="inline-block rounded-full bg-[var(--jade-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--jade)]">
-                          {L.dayMasterBadge}
-                        </span>
-                      ) : (
-                        <span className="text-[var(--ink)]">
-                          {TEN_GODS[data.tenGod].short[locale]}
-                        </span>
-                      )}
+                      <div
+                        className="font-serif text-[20px] leading-tight font-bold sm:text-[30px]"
+                        style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
+                      >
+                        {stem.name[locale]}
+                      </div>
+                      <div className="mt-0.5 text-[9.5px] leading-tight font-medium text-[var(--muted)] sm:mt-1 sm:text-[12px]">
+                        {stem.polarity === "yang"
+                          ? L.polarityYang
+                          : L.polarityYin}{" "}
+                        {ELEMENT_SHORT_NAME[stem.element][locale]}
+                      </div>
                     </td>
-                  ))}
-                </tr>
+                  );
+                })}
+              </tr>
 
-                {/* Heavenly Stem row */}
-                <tr>
-                  <td className="px-4 py-4 text-left text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowStem}
-                  </td>
-                  {pillarsOrdered.map(({ key, data }) => {
-                    if (!data) {
-                      return (
-                        <td
-                          key={key}
-                          className="px-3 py-4 font-serif text-xl font-bold text-[var(--muted)]"
-                        >
-                          ?
-                        </td>
-                      );
-                    }
-                    const stem = STEMS[data.stemIndex];
+              <tr>
+                <td className="px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
+                  {L.rowBranch}
+                </td>
+                {pillarsOrdered.map(({ key, data }) => {
+                  if (!data) {
                     return (
                       <td
                         key={key}
-                        className={`px-3 py-4 ${
-                          key === "day" ? "bg-[var(--jade-soft)]/30" : ""
-                        }`}
+                        className="px-1 py-2.5 font-serif text-lg font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-xl"
                       >
-                        <div
-                          className="font-serif text-[26px] leading-tight font-bold sm:text-[30px]"
-                          style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
-                        >
-                          {stem.name[locale]}
-                        </div>
-                        <div className="mt-1 text-[12px] font-medium text-[var(--muted)]">
-                          {stem.polarity === "yang"
-                            ? L.polarityYang
-                            : L.polarityYin}{" "}
-                          {ELEMENT_SHORT_NAME[stem.element][locale]}
-                        </div>
+                        ?
                       </td>
                     );
-                  })}
-                </tr>
-
-                {/* Earthly Branch row */}
-                <tr>
-                  <td className="px-4 py-4 text-left text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowBranch}
-                  </td>
-                  {pillarsOrdered.map(({ key, data }) => {
-                    if (!data) {
-                      return (
-                        <td
-                          key={key}
-                          className="px-3 py-4 font-serif text-xl font-bold text-[var(--muted)]"
-                        >
-                          ?
-                        </td>
-                      );
-                    }
-                    const branch = BRANCHES[data.branchIndex];
-                    return (
-                      <td
-                        key={key}
-                        className={`px-3 py-4 ${
-                          key === "day" ? "bg-[var(--jade-soft)]/30" : ""
-                        }`}
-                      >
-                        <div
-                          className="font-serif text-[26px] leading-tight font-bold sm:text-[30px]"
-                          style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
-                        >
-                          {branch.name[locale]}
-                        </div>
-                        <div className="mt-1 text-[12px] font-medium text-[var(--muted)]">
-                          {branch.polarity === "yang"
-                            ? L.polarityYang
-                            : L.polarityYin}{" "}
-                          {ELEMENT_SHORT_NAME[branch.element][locale]}
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                {/* Hidden Stems row */}
-                <tr>
-                  <td className="px-4 py-3.5 text-left align-top text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowHidden}
-                  </td>
-                  {pillarsOrdered.map(({ key, data }) => (
+                  }
+                  const branch = BRANCHES[data.branchIndex];
+                  return (
                     <td
                       key={key}
-                      className={`px-3 py-3.5 align-top ${
+                      className={`px-1 py-2.5 sm:px-3 sm:py-4 ${
                         key === "day" ? "bg-[var(--jade-soft)]/30" : ""
                       }`}
                     >
-                      {!data ? (
-                        <span className="text-[var(--muted)]">—</span>
-                      ) : (
-                        <div className="inline-flex flex-col items-start gap-1 text-left">
-                          {data.hiddenStems.map((hs) => {
-                            const stem = STEMS[hs.stemIndex];
-                            return (
-                              <div
-                                key={`${hs.stemIndex}-${hs.tier}`}
-                                className="flex items-center gap-1.5 text-[12.5px]"
-                              >
+                      <div
+                        className="font-serif text-[20px] leading-tight font-bold sm:text-[30px]"
+                        style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
+                      >
+                        {branch.name[locale]}
+                      </div>
+                      <div className="mt-0.5 text-[9.5px] leading-tight font-medium text-[var(--muted)] sm:mt-1 sm:text-[12px]">
+                        {branch.polarity === "yang"
+                          ? L.polarityYang
+                          : L.polarityYin}{" "}
+                        {ELEMENT_SHORT_NAME[branch.element][locale]}
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+
+              <tr>
+                <td className="px-2 py-2.5 text-left align-top text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3.5 sm:text-[13px]">
+                  {L.rowHidden}
+                </td>
+                {pillarsOrdered.map(({ key, data }) => (
+                  <td
+                    key={key}
+                    className={`px-1 py-2.5 align-top sm:px-3 sm:py-3.5 ${
+                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                    }`}
+                  >
+                    {!data ? (
+                      <span className="text-[var(--muted)]">—</span>
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 sm:inline-flex sm:items-start sm:gap-1 sm:text-left">
+                        {data.hiddenStems.map((hs) => {
+                          const stem = STEMS[hs.stemIndex];
+                          return (
+                            <div
+                              key={`${hs.stemIndex}-${hs.tier}`}
+                              className="flex flex-col items-center leading-tight sm:flex-row sm:items-center sm:gap-1.5 sm:text-[12.5px]"
+                            >
+                              <span className="inline-flex items-center gap-1">
                                 <span
-                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  className="hidden h-2 w-2 shrink-0 rounded-full sm:inline-block"
                                   style={{
                                     backgroundColor:
                                       ELEMENT_COLOR_VAR[stem.element],
                                   }}
                                 />
-                                <span className="font-semibold text-[var(--ink)]">
+                                <span
+                                  className="text-[11px] font-semibold sm:text-[12.5px]"
+                                  style={{
+                                    color: ELEMENT_COLOR_VAR[stem.element],
+                                  }}
+                                >
                                   {stem.name[locale]}
                                 </span>
-                                <span className="text-[var(--muted)]">
-                                  · {TEN_GODS[hs.tenGod].short[locale]}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-
-                {/* Na Yin row */}
-                <tr>
-                  <td className="px-4 py-3 text-left text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowNaYin}
+                              </span>
+                              <span className="text-[9.5px] text-[var(--muted)] sm:text-[12.5px]">
+                                <span className="hidden sm:inline">· </span>
+                                {TEN_GODS[hs.tenGod].short[locale]}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </td>
-                  {pillarsOrdered.map(({ key, data }) => {
-                    if (!data) {
-                      return (
-                        <td key={key} className="px-3 py-3 text-[var(--muted)]">
-                          —
-                        </td>
-                      );
-                    }
-                    const ny = NA_YIN_LIST[data.naYinIndex];
+                ))}
+              </tr>
+
+              <tr>
+                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
+                  {L.rowNaYin}
+                </td>
+                {pillarsOrdered.map(({ key, data }) => {
+                  if (!data) {
                     return (
                       <td
                         key={key}
-                        className={`px-3 py-3 text-[13px] font-medium text-[var(--ink)] ${
-                          key === "day" ? "bg-[var(--jade-soft)]/30" : ""
-                        }`}
+                        className="px-1 py-2 text-[var(--muted)] sm:px-3 sm:py-3"
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{
-                              backgroundColor: ELEMENT_COLOR_VAR[ny.element],
-                            }}
-                          />
-                          {ny.name[locale]}
-                        </span>
+                        —
                       </td>
                     );
-                  })}
-                </tr>
-
-                {/* 12 Life Stages row */}
-                <tr>
-                  <td className="px-4 py-3 text-left text-[13px] font-semibold text-[var(--muted)]">
-                    {L.rowLifeStage}
-                  </td>
-                  {pillarsOrdered.map(({ key, data }) => (
+                  }
+                  const ny = NA_YIN_LIST[data.naYinIndex];
+                  return (
                     <td
                       key={key}
-                      className={`px-3 py-3 text-[13px] font-medium text-[var(--muted)] ${
+                      className={`px-1 py-2 text-[10px] leading-snug font-medium text-[var(--ink)] sm:px-3 sm:py-3 sm:text-[13px] ${
                         key === "day" ? "bg-[var(--jade-soft)]/30" : ""
                       }`}
                     >
-                      {data ? LIFE_STAGES[data.lifeStageIndex].name[locale] : "—"}
+                      <span className="inline-flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1.5">
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2"
+                          style={{
+                            backgroundColor: ELEMENT_COLOR_VAR[ny.element],
+                          }}
+                        />
+                        <span>{ny.name[locale]}</span>
+                      </span>
                     </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                  );
+                })}
+              </tr>
+
+              <tr>
+                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
+                  <span className="sm:hidden">
+                    {locale === "vi" ? "Tr. Sinh" : "Stage"}
+                  </span>
+                  <span className="hidden sm:inline">{L.rowLifeStage}</span>
+                </td>
+                {pillarsOrdered.map(({ key, data }) => (
+                  <td
+                    key={key}
+                    className={`px-1 py-2 text-[10.5px] leading-tight font-medium text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[13px] ${
+                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                    }`}
+                  >
+                    {data ? LIFE_STAGES[data.lifeStageIndex].name[locale] : "—"}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         {/* Five Elements Distribution & Day Master Overview */}
@@ -739,9 +755,8 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               </div>
             </div>
 
-            <div className="space-y-6 p-5 sm:p-6">
-              {/* Clickable luck cycle strip */}
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9">
+            <div className="space-y-5 p-3.5 sm:space-y-6 sm:p-6">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-9">
                 {chart.luckCycles.steps.map((step, idx) => {
                   const stem = STEMS[step.stemIndex];
                   const branch = BRANCHES[step.branchIndex];
@@ -751,33 +766,33 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                       key={`${step.index}-${step.startYear}`}
                       type="button"
                       onClick={() => setSelectedLuckIdx(idx)}
-                      className={`cursor-pointer rounded-xl border px-2.5 py-3 text-center transition-all ${
+                      className={`cursor-pointer rounded-xl border px-1.5 py-2 text-center transition-all sm:px-2.5 sm:py-3 ${
                         selected
                           ? "border-[var(--jade)] bg-[var(--jade-soft)]/50 shadow-xs"
                           : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--jade)]/50"
                       }`}
                     >
-                      <div className="text-[11.5px] font-semibold text-[var(--muted)]">
+                      <div className="text-[10.5px] font-semibold text-[var(--muted)] sm:text-[11.5px]">
                         {step.isPreLuck
                           ? L.preLuckTitle
                           : `${L.stepPrefix} ${step.index}`}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                      <div className="mt-0.5 text-[10.5px] text-[var(--muted)] sm:text-[11.5px]">
                         {step.startYear}
                       </div>
                       <div
-                        className="mt-1.5 font-serif text-[19px] leading-tight font-bold"
+                        className="mt-1 font-serif text-[17px] leading-tight font-bold sm:mt-1.5 sm:text-[19px]"
                         style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
                       >
                         {stem.name[locale]}
                       </div>
                       <div
-                        className="font-serif text-[19px] leading-tight font-bold"
+                        className="font-serif text-[17px] leading-tight font-bold sm:text-[19px]"
                         style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
                       >
                         {branch.name[locale]}
                       </div>
-                      <div className="mt-1 text-[11.5px] font-medium text-[var(--muted)]">
+                      <div className="mt-0.5 text-[10.5px] font-medium text-[var(--muted)] sm:mt-1 sm:text-[11.5px]">
                         {step.startAge}–{step.endAge}
                       </div>
                     </button>
@@ -806,7 +821,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                     {activeLuckStep.annualPillars.map((ap) => {
                       const stem = STEMS[ap.stemIndex];
                       const branch = BRANCHES[ap.branchIndex];
-                      const isCurrent = ap.year === REFERENCE_YEAR;
+                      const isCurrent = ap.year === currentYear;
                       return (
                         <div
                           key={ap.year}
