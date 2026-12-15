@@ -130,8 +130,13 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, pad, pad);
-      const dataUrl = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => (result ? resolve(result) : reject(new Error("PNG blob creation failed"))),
+          "image/png",
+        );
+      });
+
       const slug = chart.name
         ? chart.name
             .toLowerCase()
@@ -140,9 +145,18 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-|-$/g, "")
         : `${chart.solarDate.year}-${pad2(chart.solarDate.month)}-${pad2(chart.solarDate.day)}`;
-      link.download = `bat-tu-vuong-gia-${slug || "export"}.png`;
-      link.href = dataUrl;
+      const filename = `bat-tu-vuong-gia-${slug || "export"}.png`;
+
+      // Use Blob URL instead of data: URL so Android browsers/DownloadManager accept the download.
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.style.display = "none";
+      link.download = filename;
+      link.href = blobUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
       setExportStatus("done");
       window.setTimeout(() => setExportStatus("idle"), 2000);
     } catch {
