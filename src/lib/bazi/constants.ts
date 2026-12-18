@@ -436,7 +436,7 @@ export const MONTH_STEM_YIN: readonly number[] = [2, 4, 6, 8, 0, 2, 4, 6, 8, 0];
 // Five Rat Escaping (Day Stem -> Zi hour Stem).
 export const HOUR_STEM_ZI: readonly number[] = [0, 2, 4, 6, 8, 0, 2, 4, 6, 8];
 
-// 22 Shen Sha definitions aligned with jinchenma94/bazi-skill shensha-table.md.
+// 24 Shen Sha definitions aligned with jinchenma94/bazi-skill shensha-table.md.
 export const SHEN_SHA_META: Record<string, ShenShaMeta> = {
   tianyi: {
     id: "tianyi",
@@ -456,6 +456,29 @@ export const SHEN_SHA_META: Record<string, ShenShaMeta> = {
     meaning: {
       vi: "Phúc khí ôn hòa, giảm nhẹ trắc trở và hóa giải xung đột.",
       en: "Protective grace that softens setbacks and friction.",
+    },
+  },
+  guoyin: {
+    id: "guoyin",
+    name: { vi: "Quốc Ấn", en: "State Seal" },
+    category: "auspicious",
+    rule: { vi: "Can Năm / Ngày → Chi", en: "Year/Day Stem → Branch" },
+    meaning: {
+      vi: "Có uy tín, giữ chữ tín, hợp vai trò quản lý hoặc nắm quyền hành.",
+      en: "Credibility and authority; suits management and official roles.",
+    },
+  },
+  kuigang: {
+    id: "kuigang",
+    name: { vi: "Khôi Cương", en: "Kui Gang" },
+    category: "neutral",
+    rule: {
+      vi: "Trụ Ngày: Canh Thìn, Canh Tuất, Nhâm Thìn, Mậu Tuất",
+      en: "Day Pillar: Geng Chen, Geng Xu, Ren Chen, Wu Xu",
+    },
+    meaning: {
+      vi: "Tính cách cương nghị, quyết đoán, có tố chất lãnh đạo; nên mềm mỏng trong giao tiếp.",
+      en: "Strong-willed and decisive with leadership drive; tact helps relationships.",
     },
   },
   yuede: {

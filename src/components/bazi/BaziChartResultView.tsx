@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Check, Download } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, Download } from "lucide-react";
 import { toPng } from "html-to-image";
 import { useAuth } from "@/components/AuthProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
@@ -10,7 +10,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createSavedChart } from "@/lib/supabase/saved-charts";
 import {
   BRANCHES,
-  JIE_TERMS,
   LIFE_STAGES,
   NA_YIN_LIST,
   SHEN_SHA_META,
@@ -20,13 +19,16 @@ import {
   type BaziInput,
   type PillarData,
 } from "@/lib/bazi/engine";
+import type { PillarPosition } from "@/lib/bazi/constants";
 import {
   ELEMENT_COLOR_VAR,
   ELEMENT_SHORT_NAME,
   PILLAR_LABELS,
   PILLAR_SHORT_LABELS,
+  TEN_GOD_MINI,
   WARNING_MESSAGES,
   getBaziLabels,
+  shortStarName,
 } from "@/lib/bazi/labels";
 
 interface BaziChartResultViewProps {
@@ -34,19 +36,8 @@ interface BaziChartResultViewProps {
   input?: BaziInput;
 }
 
-type DetailTab = "luck" | "interactions" | "shensha";
-
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
-}
-
-function getDefaultLuckIndex(chart: BaziChartResult, currentYear: number): number {
-  const matchIdx = chart.luckCycles.steps.findIndex(
-    (s) => currentYear >= s.startYear && currentYear <= s.endYear,
-  );
-  if (matchIdx >= 0) return matchIdx;
-  const firstMain = chart.luckCycles.steps.findIndex((s) => !s.isPreLuck);
-  return firstMain >= 0 ? firstMain : 0;
 }
 
 export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) {
@@ -55,6 +46,12 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   const L = getBaziLabels(locale);
   const currentYear = new Date().getFullYear();
 
+  const mainLuckSteps = chart.luckCycles.steps.filter((s) => !s.isPreLuck);
+  const currentLuckIdx = mainLuckSteps.findIndex(
+    (s) => currentYear >= s.startYear && currentYear <= s.endYear,
+  );
+  const defaultLuckIdx = currentLuckIdx >= 0 ? currentLuckIdx : 0;
+
   const exportRef = useRef<HTMLDivElement>(null);
   const [exportStatus, setExportStatus] = useState<
     "idle" | "exporting" | "done" | "error"
@@ -62,17 +59,31 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   const [saveStatus, setSaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
-  const [activeTab, setActiveTab] = useState<DetailTab>("luck");
-  const [selectedLuckIdx, setSelectedLuckIdx] = useState<number>(() =>
-    getDefaultLuckIndex(chart, new Date().getFullYear()),
+  const [selectedLuckIdx, setSelectedLuckIdx] = useState<number | null>(
+    () => defaultLuckIdx,
   );
+  // Keep the last opened step rendered briefly so collapsing slides out smoothly.
+  const [lastLuckIdx, setLastLuckIdx] = useState<number>(() => defaultLuckIdx);
 
-  // Guard index if chart length changed.
-  const safeLuckIdx =
-    selectedLuckIdx < chart.luckCycles.steps.length
-      ? selectedLuckIdx
-      : getDefaultLuckIndex(chart, currentYear);
-  const activeLuckStep = chart.luckCycles.steps[safeLuckIdx];
+  const isExpanded = selectedLuckIdx !== null;
+  const activeLuckIdx =
+    selectedLuckIdx === null
+      ? null
+      : selectedLuckIdx < mainLuckSteps.length
+        ? selectedLuckIdx
+        : defaultLuckIdx;
+  const displayLuckIdx =
+    activeLuckIdx !== null
+      ? activeLuckIdx
+      : lastLuckIdx < mainLuckSteps.length
+        ? lastLuckIdx
+        : defaultLuckIdx;
+  const displayLuckStep = mainLuckSteps[displayLuckIdx] ?? null;
+
+  const handleToggleLuck = (idx: number) => {
+    setLastLuckIdx(idx);
+    setSelectedLuckIdx((prev) => (prev === idx ? null : idx));
+  };
 
   const solarStr = `${pad2(chart.solarDate.day)}/${pad2(chart.solarDate.month)}/${chart.solarDate.year}`;
   const lunarStr = `${pad2(chart.lunarDate.day)}/${pad2(chart.lunarDate.month)}${
@@ -87,7 +98,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
         : L.timeUnknownValue;
 
   const pillarsOrdered: Array<{
-    key: "year" | "month" | "day" | "hour";
+    key: PillarPosition;
     data: PillarData | null;
   }> = [
     { key: "year", data: chart.pillars.year },
@@ -96,8 +107,13 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
     { key: "hour", data: chart.pillars.hour },
   ];
 
-  const auspiciousStars = chart.shenSha.filter((s) => s.category === "auspicious");
-  const otherStars = chart.shenSha.filter((s) => s.category !== "auspicious");
+  const getPillarStars = (pos: PillarPosition) =>
+    chart.shenSha
+      .filter((hit) => hit.positions.includes(pos))
+      .sort(
+        (a, b) =>
+          Number(b.category === "auspicious") - Number(a.category === "auspicious"),
+      );
 
   const handleExportPng = async () => {
     if (!exportRef.current || exportStatus === "exporting") return;
@@ -112,15 +128,17 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
         cacheBust: true,
         pixelRatio,
         backgroundColor: bgColor,
+        filter: (node) =>
+          !(node instanceof HTMLElement && node.dataset.exportHide === "true"),
       });
 
-      // Add a crisp poster margin on canvas so html-to-image never clips the bottom edge.
       const img = new Image();
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject(new Error("Image load failed"));
         img.src = rawDataUrl;
       });
+
       const pad = 24 * pixelRatio;
       const canvas = document.createElement("canvas");
       canvas.width = img.width + pad * 2;
@@ -130,9 +148,11 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, pad, pad);
+
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
-          (result) => (result ? resolve(result) : reject(new Error("PNG blob creation failed"))),
+          (result) =>
+            result ? resolve(result) : reject(new Error("PNG blob creation failed")),
           "image/png",
         );
       });
@@ -147,7 +167,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
         : `${chart.solarDate.year}-${pad2(chart.solarDate.month)}-${pad2(chart.solarDate.day)}`;
       const filename = `bat-tu-vuong-gia-${slug || "export"}.png`;
 
-      // Use Blob URL instead of data: URL so Android browsers/DownloadManager accept the download.
+      // Use Blob URL instead of data: URL so Android DownloadManager accepts the file.
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.style.display = "none";
@@ -181,17 +201,18 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-start justify-end gap-3">
-        {configured && input && (
-          user ? (
+      <div className="flex flex-wrap items-start justify-end gap-2.5 sm:gap-3">
+        {configured &&
+          input &&
+          (user ? (
             <div className="flex flex-col items-end gap-1">
               <button
                 type="button"
                 onClick={() => void handleSaveChart()}
                 disabled={saveStatus === "saving" || saveStatus === "saved"}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-[14px] font-semibold transition-colors disabled:opacity-75 ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-[13.5px] font-semibold transition-colors disabled:opacity-75 sm:px-4 sm:text-[14px] ${
                   saveStatus === "saved"
                     ? "border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)]"
                     : "border-[var(--border)] bg-[var(--panel-body)] text-[var(--ink)] hover:border-[var(--jade)]/60 hover:bg-[var(--surface-muted)]"
@@ -217,19 +238,19 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
           ) : (
             <Link
               href="/tai-khoan"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel-body)] px-4 py-2 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--jade)]/60 hover:bg-[var(--surface-muted)]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel-body)] px-3.5 py-2 text-[13.5px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--jade)]/60 hover:bg-[var(--surface-muted)] sm:px-4 sm:text-[14px]"
             >
               <Bookmark className="h-4 w-4 text-[var(--muted)]" />
               {L.signInToSave}
             </Link>
-          )
-        )}
+          ))}
+
         <div className="flex flex-col items-end gap-1">
           <button
             type="button"
             onClick={handleExportPng}
             disabled={exportStatus === "exporting"}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-[14px] font-semibold transition-colors disabled:opacity-60 ${
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-[13.5px] font-semibold transition-colors disabled:opacity-60 sm:px-4 sm:text-[14px] ${
               exportStatus === "done"
                 ? "border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)]"
                 : "border-[var(--border)] bg-[var(--panel-body)] text-[var(--ink)] hover:border-[var(--jade)]/60 hover:bg-[var(--surface-muted)]"
@@ -266,18 +287,14 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
         </div>
       )}
 
-      {/* Exportable core chart (Four Pillars + Five Elements) */}
-      <div
-        ref={exportRef}
-        className="space-y-5 rounded-2xl"
-      >
-        {/* Four Pillars Table */}
+      {/* Exportable Chart (Four Pillars + Luck Cycles & Annual) */}
+      <div ref={exportRef} className="space-y-5 rounded-2xl">
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
-          {/* Chart Metadata Header (included in PNG export) */}
+          {/* Chart Metadata Header */}
           <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-3 text-[12px] sm:px-6 sm:py-3.5 sm:text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-serif text-[14.5px] font-bold text-[var(--ink)] sm:text-[15.5px]">
+                <span className="font-serif text-[14.5px] font-bold text-[var(--ink)] sm:text-[16px]">
                   {chart.name ? chart.name : L.chartTitle}
                 </span>
                 <span className="rounded-full bg-[var(--jade-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jade)] sm:text-[11.5px]">
@@ -288,6 +305,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 {locale === "vi" ? "Bát Tự Vương Giả" : "Vuong Gia Bazi"}
               </span>
             </div>
+
             <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink)]">
                 <span>
@@ -303,42 +321,37 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                   {lunarStr}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--muted)]">
-                <span>
-                  {L.termLabel}:{" "}
-                  <strong className="font-semibold text-[var(--ink)]">
-                    {JIE_TERMS[chart.solarTermIndex].name[locale]}
-                  </strong>
-                </span>
-                <span>
-                  {L.voidLabel}:{" "}
-                  <strong className="font-semibold text-[var(--ink)]">
-                    {BRANCHES[chart.voidBranches[0]].name[locale]} ·{" "}
-                    {BRANCHES[chart.voidBranches[1]].name[locale]}
-                  </strong>
-                </span>
+              <div className="flex items-center gap-1.5 text-[var(--muted)]">
+                <span>{L.dayMasterLabel}:</span>
+                <strong
+                  className="font-semibold"
+                  style={{ color: ELEMENT_COLOR_VAR[chart.dayMaster.element] }}
+                >
+                  {STEMS[chart.dayMaster.stemIndex].name[locale]} (
+                  {ELEMENT_SHORT_NAME[chart.dayMaster.element][locale]})
+                </strong>
               </div>
             </div>
           </div>
 
-          {/* Pillars Grid (fits all 4 pillars cleanly on mobile without horizontal overflow) */}
+          {/* Four Pillars Table */}
           <table className="w-full table-fixed border-collapse text-center">
             <colgroup>
-              <col className="w-[54px] sm:w-[116px]" />
+              <col className="w-[58px] sm:w-[116px]" />
               <col />
               <col />
               <col />
               <col />
             </colgroup>
             <thead>
-              <tr className="border-b border-[var(--border)] text-[11px] font-semibold text-[var(--muted)] sm:text-[13px]">
-                <th className="px-2 py-2 text-left font-semibold sm:px-4 sm:py-3">
+              <tr className="divide-x divide-[var(--border)] border-b border-[var(--border)] text-[11px] font-semibold text-[var(--muted)] sm:text-[13px]">
+                <th className="bg-[var(--surface-muted)]/60 px-2 py-2.5 text-left font-semibold sm:px-4 sm:py-3">
                   {locale === "vi" ? "Tứ Trụ" : "Pillars"}
                 </th>
                 {pillarsOrdered.map(({ key }) => (
                   <th
                     key={key}
-                    className={`px-1 py-2 font-semibold sm:px-3 sm:py-3 ${
+                    className={`px-1 py-2.5 font-semibold sm:px-3 sm:py-3 ${
                       key === "day"
                         ? "bg-[var(--jade-soft)]/55 text-[var(--jade)]"
                         : ""
@@ -355,15 +368,15 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-[11px] sm:text-[14px]">
-              <tr>
-                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
+              <tr className="divide-x divide-[var(--border)]">
+                <td className="bg-[var(--surface-muted)]/45 px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
                   {L.rowTenGod}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => (
                   <td
                     key={key}
                     className={`px-1 py-2 leading-tight font-semibold sm:px-3 sm:py-3 ${
-                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                      key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                     }`}
                   >
                     {!data ? (
@@ -381,8 +394,8 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 ))}
               </tr>
 
-              <tr>
-                <td className="px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
+              <tr className="divide-x divide-[var(--border)]">
+                <td className="bg-[var(--surface-muted)]/45 px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
                   {L.rowStem}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => {
@@ -401,11 +414,11 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                     <td
                       key={key}
                       className={`px-1 py-2.5 sm:px-3 sm:py-4 ${
-                        key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                        key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                       }`}
                     >
                       <div
-                        className="font-serif text-[20px] leading-tight font-bold sm:text-[30px]"
+                        className="font-serif text-[21px] leading-tight font-bold sm:text-[30px]"
                         style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
                       >
                         {stem.name[locale]}
@@ -421,8 +434,8 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 })}
               </tr>
 
-              <tr>
-                <td className="px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
+              <tr className="divide-x divide-[var(--border)]">
+                <td className="bg-[var(--surface-muted)]/45 px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-4 sm:text-[13px]">
                   {L.rowBranch}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => {
@@ -441,11 +454,11 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                     <td
                       key={key}
                       className={`px-1 py-2.5 sm:px-3 sm:py-4 ${
-                        key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                        key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                       }`}
                     >
                       <div
-                        className="font-serif text-[20px] leading-tight font-bold sm:text-[30px]"
+                        className="font-serif text-[21px] leading-tight font-bold sm:text-[30px]"
                         style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
                       >
                         {branch.name[locale]}
@@ -461,50 +474,31 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 })}
               </tr>
 
-              <tr>
-                <td className="px-2 py-2.5 text-left align-top text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3.5 sm:text-[13px]">
+              {/* Compact Hidden Stems */}
+              <tr className="divide-x divide-[var(--border)]">
+                <td className="bg-[var(--surface-muted)]/45 px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
                   {L.rowHidden}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => (
                   <td
                     key={key}
-                    className={`px-1 py-2.5 align-top sm:px-3 sm:py-3.5 ${
-                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                    className={`px-1.5 py-2.5 sm:px-3 sm:py-3 ${
+                      key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                     }`}
                   >
                     {!data ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : (
-                      <div className="flex flex-col items-center gap-1.5 sm:inline-flex sm:items-start sm:gap-1 sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11.5px] font-semibold sm:gap-x-3 sm:text-[13.5px]">
                         {data.hiddenStems.map((hs) => {
                           const stem = STEMS[hs.stemIndex];
                           return (
-                            <div
+                            <span
                               key={`${hs.stemIndex}-${hs.tier}`}
-                              className="flex flex-col items-center leading-tight sm:flex-row sm:items-center sm:gap-1.5 sm:text-[12.5px]"
+                              style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
                             >
-                              <span className="inline-flex items-center gap-1">
-                                <span
-                                  className="hidden h-2 w-2 shrink-0 rounded-full sm:inline-block"
-                                  style={{
-                                    backgroundColor:
-                                      ELEMENT_COLOR_VAR[stem.element],
-                                  }}
-                                />
-                                <span
-                                  className="text-[11px] font-semibold sm:text-[12.5px]"
-                                  style={{
-                                    color: ELEMENT_COLOR_VAR[stem.element],
-                                  }}
-                                >
-                                  {stem.name[locale]}
-                                </span>
-                              </span>
-                              <span className="text-[9.5px] text-[var(--muted)] sm:text-[12.5px]">
-                                <span className="hidden sm:inline">· </span>
-                                {TEN_GODS[hs.tenGod].short[locale]}
-                              </span>
-                            </div>
+                              {stem.name[locale]}
+                            </span>
                           );
                         })}
                       </div>
@@ -513,354 +507,382 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 ))}
               </tr>
 
-              <tr>
-                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
-                  {L.rowNaYin}
+              {/* Balanced centered Shen Sha grid */}
+              <tr className="divide-x divide-[var(--border)]">
+                <td className="bg-[var(--surface-muted)]/45 px-2 py-2.5 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3.5 sm:text-[13px]">
+                  {L.rowShenSha}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => {
-                  if (!data) {
-                    return (
-                      <td
-                        key={key}
-                        className="px-1 py-2 text-[var(--muted)] sm:px-3 sm:py-3"
-                      >
-                        —
-                      </td>
-                    );
-                  }
-                  const ny = NA_YIN_LIST[data.naYinIndex];
+                  const stars = data ? getPillarStars(key) : [];
+                  const isTwoCol = stars.length > 3;
+                  const isOdd = stars.length % 2 === 1;
+
                   return (
                     <td
                       key={key}
-                      className={`px-1 py-2 text-[10px] leading-snug font-medium text-[var(--ink)] sm:px-3 sm:py-3 sm:text-[13px] ${
-                        key === "day" ? "bg-[var(--jade-soft)]/30" : ""
+                      className={`px-1.5 py-2.5 align-middle sm:px-2.5 sm:py-3.5 ${
+                        key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                       }`}
                     >
-                      <span className="inline-flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1.5">
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2"
-                          style={{
-                            backgroundColor: ELEMENT_COLOR_VAR[ny.element],
-                          }}
-                        />
-                        <span>{ny.name[locale]}</span>
-                      </span>
+                      {stars.length === 0 ? (
+                        <span className="text-[var(--muted)]">—</span>
+                      ) : (
+                        <div
+                          className={`grid gap-y-0.5 text-center text-[10px] leading-snug font-medium sm:text-[12.5px] ${
+                            isTwoCol
+                              ? "grid-cols-1 sm:grid-cols-2 sm:gap-x-2"
+                              : "grid-cols-1"
+                          }`}
+                        >
+                          {stars.map((hit, starIdx) => (
+                            <span
+                              key={hit.id}
+                              className={`${
+                                hit.category === "auspicious"
+                                  ? "text-[var(--cinnabar)]"
+                                  : "text-[var(--muted)]"
+                              } ${
+                                isTwoCol && isOdd && starIdx === stars.length - 1
+                                  ? "sm:col-span-2"
+                                  : ""
+                              }`}
+                            >
+                              {shortStarName(SHEN_SHA_META[hit.id].name[locale])}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                   );
                 })}
-              </tr>
-
-              <tr>
-                <td className="px-2 py-2 text-left text-[10.5px] leading-tight font-semibold text-[var(--muted)] sm:px-4 sm:py-3 sm:text-[13px]">
-                  <span className="sm:hidden">
-                    {locale === "vi" ? "Tr. Sinh" : "Stage"}
-                  </span>
-                  <span className="hidden sm:inline">{L.rowLifeStage}</span>
-                </td>
-                {pillarsOrdered.map(({ key, data }) => (
-                  <td
-                    key={key}
-                    className={`px-1 py-2 text-[10.5px] leading-tight font-medium text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[13px] ${
-                      key === "day" ? "bg-[var(--jade-soft)]/30" : ""
-                    }`}
-                  >
-                    {data ? LIFE_STAGES[data.lifeStageIndex].name[locale] : "—"}
-                  </td>
-                ))}
               </tr>
             </tbody>
           </table>
         </section>
 
-        {/* Five Elements Distribution & Day Master Overview */}
+        {/* Luck Cycles & Annual Pillars: square/rect tiles squeeze left to reveal Annual panel */}
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
-          <div className="flex flex-col justify-between gap-1 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
-            <h3 className="font-serif text-lg font-bold text-[var(--ink)]">
-              {L.elementsTitle}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-3 sm:px-6">
+          <div className="space-y-0.5">
+            <h3 className="font-serif text-[16px] font-bold text-[var(--ink)] sm:text-[18px]">
+              {L.luckSectionTitle}
             </h3>
-            <span className="text-[12.5px] text-[var(--muted)]">
-              {L.elementsNote}
-            </span>
+            <p className="text-[11.5px] leading-snug text-[var(--muted)] sm:text-[13px]">
+              {L.qiyunFactor} ={" "}
+              <span className="tabular-nums font-medium text-[var(--ink)]">
+                {chart.luckCycles.qiyunDays.toFixed(4)}
+              </span>{" "}
+              · {L.startAgeLabel}{" "}
+              <strong className="font-semibold text-[var(--ink)]">
+                {chart.luckCycles.startAgeYears} {L.yearUnit}
+                {chart.luckCycles.startAgeMonths > 0
+                  ? ` ${chart.luckCycles.startAgeMonths} ${L.monthUnit}`
+                  : ""}
+              </strong>{" "}
+              · {L.luckDirection}:{" "}
+              <strong className="font-semibold text-[var(--ink)]">
+                {chart.luckCycles.forward ? L.forward : L.reverse}
+              </strong>
+            </p>
           </div>
 
-          <div className="grid gap-8 p-5 sm:p-6 md:grid-cols-2">
-            {/* Bars */}
-            <div className="space-y-3.5">
-              {chart.elements.stats.map((stat) => (
-                <div key={stat.element} className="space-y-1">
-                  <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="inline-flex items-center gap-2 font-semibold text-[var(--ink)]">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{
-                          backgroundColor: ELEMENT_COLOR_VAR[stat.element],
-                        }}
-                      />
-                      {ELEMENT_SHORT_NAME[stat.element][locale]}
-                    </span>
-                    <span className="text-[13px] text-[var(--muted)]">
-                      {stat.visibleCount} {L.visibleUnit} ·{" "}
-                      <strong className="font-semibold text-[var(--ink)]">
-                        {stat.percentage.toFixed(1)}%
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${Math.max(stat.percentage, stat.percentage > 0 ? 3 : 0)}%`,
-                        backgroundColor: ELEMENT_COLOR_VAR[stat.element],
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Day Master summary */}
-            <div className="space-y-4">
-              <p className="text-[14px] font-semibold text-[var(--ink)]">
-                {L.dayMasterStatus} —{" "}
-                <span
-                  style={{
-                    color: ELEMENT_COLOR_VAR[chart.dayMaster.element],
-                  }}
-                >
-                  {STEMS[chart.dayMaster.stemIndex].name[locale]} (
-                  {ELEMENT_SHORT_NAME[chart.dayMaster.element][locale]})
-                </span>
-              </p>
-
-              <dl className="divide-y divide-[var(--border)] text-[14px]">
-                <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="shrink-0 text-[var(--muted)]">{L.strengthLabel}</dt>
-                  <dd className="text-right font-semibold text-[var(--ink)]">
-                    {L.strengthMap[chart.dayMaster.strength]}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="shrink-0 whitespace-nowrap text-[var(--muted)]">
-                    {L.threeSupportsLabel}
-                  </dt>
-                  <dd className="flex flex-wrap items-center justify-end gap-1.5 text-[12.5px] font-semibold">
-                    {(
-                      [
-                        [L.deLing, chart.dayMaster.inSeason],
-                        [L.deDi, chart.dayMaster.hasRoot],
-                        [L.deShi, chart.dayMaster.hasSupport],
-                      ] as const
-                    ).map(([lbl, ok]) => (
-                      <span
-                        key={lbl}
-                        className={`whitespace-nowrap rounded-full px-2.5 py-0.5 ${
-                          ok
-                            ? "bg-[var(--jade-soft)] text-[var(--jade)]"
-                            : "bg-[var(--surface-muted)] text-[var(--muted)]"
-                        }`}
-                      >
-                        {lbl}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="shrink-0 text-[var(--muted)]">{L.favorableLabel}</dt>
-                  <dd className="flex flex-wrap justify-end gap-2">
-                    {chart.dayMaster.favorableElements.map((el) => (
-                      <span
-                        key={el}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[var(--ink)]"
-                      >
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: ELEMENT_COLOR_VAR[el] }}
-                        />
-                        {ELEMENT_SHORT_NAME[el][locale]}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="shrink-0 text-[var(--muted)]">{L.missingLabel}</dt>
-                  <dd className="text-right font-medium text-[var(--ink)]">
-                    {chart.elements.missingVisible.length === 0
-                      ? L.noneMissing
-                      : chart.elements.missingVisible
-                          .map((el) => ELEMENT_SHORT_NAME[el][locale])
-                          .join(" · ")}
-                  </dd>
-                </div>
-              </dl>
-
-              <Link
-                href="/ngu-hanh"
-                className="inline-block text-[13.5px] font-semibold text-[var(--jade)] hover:underline"
-              >
-                {L.elementsGuideLink}
-              </Link>
-            </div>
-          </div>
-
-          <div className="border-t border-[var(--border)] px-5 py-2.5 text-center text-[12px] text-[var(--muted)] sm:px-6">
-            {L.watermarkFooter}
-          </div>
-        </section>
-      </div>
-
-      {/* Interactive Detailed Tabs: Luck Cycles, Interactions, Shen Sha */}
-      <div className="space-y-4">
-        <div
-          role="tablist"
-          className="inline-flex flex-wrap gap-1 rounded-2xl bg-[var(--surface-muted)] p-1.5"
-        >
-          {(
-            [
-              ["luck", L.tabLuck, null],
-              ["interactions", L.tabInteractions, chart.interactions.length],
-              ["shensha", L.tabShenSha, chart.shenSha.length],
-            ] as const
-          ).map(([tabKey, label, count]) => {
-            const active = activeTab === tabKey;
-            return (
-              <button
-                key={tabKey}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tabKey)}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-all ${
-                  active
-                    ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-xs"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {label}
-                {count !== null && (
-                  <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          {isExpanded && (
+            <button
+              type="button"
+              data-export-hide="true"
+              onClick={() => setSelectedLuckIdx(null)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel-body)] px-2.5 py-1 text-[12px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--jade)]/60 hover:text-[var(--ink)]"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              {L.collapseHint}
+            </button>
+          )}
         </div>
 
-        {/* Tab 1: Luck Cycles & Annual Pillars */}
-        {activeTab === "luck" && (
-          <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5 text-[13.5px] sm:px-6">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                <span className="text-[var(--muted)]">
-                  {L.luckDirection}:{" "}
-                  <strong className="font-semibold text-[var(--ink)]">
-                    {chart.luckCycles.forward ? L.forward : L.reverse}
-                  </strong>
-                </span>
-                <span className="text-[var(--muted)]">
-                  {L.startAgeLabel}:{" "}
-                  <strong className="font-semibold text-[var(--ink)]">
-                    {chart.luckCycles.startAgeYears} {L.yearUnit}
-                    {chart.luckCycles.startAgeMonths > 0
-                      ? ` ${chart.luckCycles.startAgeMonths} ${L.monthUnit}`
-                      : ""}
-                  </strong>
-                </span>
-              </div>
-            </div>
+        <div className="p-2.5 sm:p-5">
+          {!isExpanded && (
+            <p
+              data-export-hide="true"
+              className="mb-2 text-[11.5px] text-[var(--muted)] sm:mb-2.5 sm:text-[12.5px]"
+            >
+              {L.tapLuckHint}
+            </p>
+          )}
 
-            <div className="space-y-5 p-3.5 sm:space-y-6 sm:p-6">
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-9">
-                {chart.luckCycles.steps.map((step, idx) => {
+          <div
+            className={`flex items-start transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isExpanded ? "gap-2 sm:gap-4 lg:gap-5" : "gap-0"
+            }`}
+          >
+            {/* Left: Compact square/rectangular Luck Cycle tiles */}
+            <div
+              className={`min-w-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isExpanded
+                  ? "w-[118px] shrink-0 min-[400px]:w-[136px] sm:w-[228px] lg:w-[280px]"
+                  : "w-full"
+              }`}
+            >
+              <div
+                className={`grid transition-all duration-300 ${
+                  isExpanded
+                    ? "grid-cols-2 gap-1.5 sm:gap-2 lg:gap-2.5"
+                    : "grid-cols-4 gap-1.5 sm:gap-2.5 lg:grid-cols-8"
+                }`}
+              >
+                {mainLuckSteps.map((step, idx) => {
                   const stem = STEMS[step.stemIndex];
                   const branch = BRANCHES[step.branchIndex];
-                  const selected = idx === safeLuckIdx;
+                  const isSelected = idx === activeLuckIdx;
+                  const isCurrentCycle = idx === currentLuckIdx;
+
                   return (
                     <button
-                      key={`${step.index}-${step.startYear}`}
+                      key={step.index}
                       type="button"
-                      onClick={() => setSelectedLuckIdx(idx)}
-                      className={`cursor-pointer rounded-xl border px-1.5 py-2 text-center transition-all sm:px-2.5 sm:py-3 ${
-                        selected
-                          ? "border-[var(--jade)] bg-[var(--jade-soft)]/50 shadow-xs"
-                          : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--jade)]/50"
+                      aria-expanded={isSelected}
+                      onClick={() => handleToggleLuck(idx)}
+                      className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border text-center transition-all duration-200 ${
+                        isExpanded
+                          ? "px-1 py-2 sm:px-2 sm:py-2.5 lg:px-2.5 lg:py-3"
+                          : "px-1 py-2.5 sm:px-2 sm:py-3"
+                      } ${
+                        isSelected && isCurrentCycle
+                          ? "border-2 border-[var(--jade)] bg-[var(--jade-soft)]/80 shadow-xs"
+                          : isSelected
+                            ? "border-2 border-[var(--jade)] bg-[var(--jade-soft)]/60 shadow-xs"
+                            : isCurrentCycle
+                              ? "border-[var(--cinnabar)]/70 bg-[var(--cinnabar)]/[0.07] hover:border-[var(--cinnabar)]"
+                              : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--jade)]/55 hover:bg-[var(--surface-muted)]/60"
                       }`}
                     >
-                      <div className="text-[10.5px] font-semibold text-[var(--muted)] sm:text-[11.5px]">
-                        {step.isPreLuck
-                          ? L.preLuckTitle
-                          : `${L.stepPrefix} ${step.index}`}
-                      </div>
-                      <div className="mt-0.5 text-[10.5px] text-[var(--muted)] sm:text-[11.5px]">
-                        {step.startYear}
-                      </div>
-                      <div
-                        className="mt-1 font-serif text-[17px] leading-tight font-bold sm:mt-1.5 sm:text-[19px]"
-                        style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
+                      {isCurrentCycle && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full sm:top-2 sm:right-2 sm:h-2 sm:w-2 ${
+                            isSelected ? "bg-[var(--jade)]" : "bg-[var(--cinnabar)]"
+                          }`}
+                        />
+                      )}
+
+                      <span
+                        className={`tabular-nums leading-tight text-[var(--muted)] ${
+                          isExpanded
+                            ? "text-[9px] min-[400px]:text-[9.5px] sm:text-[11px]"
+                            : "text-[9.5px] sm:text-[11px]"
+                        }`}
                       >
-                        {stem.name[locale]}
-                      </div>
+                        {pad2(chart.luckCycles.startMonth)}/{step.startYear}
+                      </span>
+
                       <div
-                        className="font-serif text-[17px] leading-tight font-bold sm:text-[19px]"
-                        style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
+                        className={`mt-1 font-serif leading-[1.1] font-bold ${
+                          isExpanded
+                            ? "text-[13.5px] min-[400px]:text-[14.5px] sm:text-[17px] lg:text-[19px]"
+                            : "text-[15px] sm:text-[18px]"
+                        }`}
                       >
-                        {branch.name[locale]}
+                        <div style={{ color: ELEMENT_COLOR_VAR[stem.element] }}>
+                          {stem.name[locale]}
+                        </div>
+                        <div style={{ color: ELEMENT_COLOR_VAR[branch.element] }}>
+                          {branch.name[locale]}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[10.5px] font-medium text-[var(--muted)] sm:mt-1 sm:text-[11.5px]">
-                        {step.startAge}–{step.endAge}
+
+                      <div
+                        className={`mt-1 flex flex-col items-center justify-center leading-tight font-semibold sm:flex-row sm:gap-1 ${
+                          isExpanded
+                            ? "text-[8.5px] min-[400px]:text-[9.5px] sm:text-[11px]"
+                            : "text-[9px] sm:text-[11px]"
+                        }`}
+                      >
+                        <span
+                          className={`tabular-nums ${
+                            isCurrentCycle
+                              ? isSelected
+                                ? "text-[var(--jade)]"
+                                : "text-[var(--cinnabar)]"
+                              : "text-[var(--muted)]"
+                          }`}
+                        >
+                          {step.startAge}–{step.endAge}
+                          {L.ageSuffix}
+                        </span>
+                        <span className="hidden text-[var(--border)] sm:inline">
+                          ·
+                        </span>
+                        <span className="text-[var(--ink)]/85">
+                          {TEN_GOD_MINI[step.tenGod][locale]}
+                        </span>
                       </div>
                     </button>
                   );
                 })}
               </div>
+            </div>
 
-              {/* Annual pillars for selected luck cycle */}
-              {activeLuckStep && (
-                <div className="space-y-3 border-t border-[var(--border)] pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-serif text-base font-bold text-[var(--ink)]">
-                      {L.annualTitle}:{" "}
-                      {STEMS[activeLuckStep.stemIndex].name[locale]}{" "}
-                      {BRANCHES[activeLuckStep.branchIndex].name[locale]} (
-                      {activeLuckStep.startYear}–{activeLuckStep.endYear})
-                    </h4>
-                    <span className="text-[13px] text-[var(--muted)]">
-                      {TEN_GODS[activeLuckStep.tenGod].short[locale]} ·{" "}
-                      {NA_YIN_LIST[activeLuckStep.naYinIndex].name[locale]} ·{" "}
-                      {LIFE_STAGES[activeLuckStep.lifeStageIndex].name[locale]}
-                    </span>
+            {/* Right: Vertical Annual Pillars card */}
+            <div
+              aria-hidden={!isExpanded}
+              className={`min-w-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isExpanded
+                  ? "max-h-[920px] flex-1 translate-x-0 opacity-100"
+                  : "pointer-events-none max-h-0 w-0 flex-none translate-x-4 opacity-0"
+              }`}
+            >
+              {displayLuckStep && (
+                <div
+                  key={displayLuckStep.index}
+                  className="animate-luck-panel overflow-hidden rounded-xl border border-[var(--jade)]/65 bg-[var(--surface)]"
+                >
+                  {/* Selected Luck Cycle Header */}
+                  <div className="border-b border-[var(--border)] bg-[var(--surface-muted)]/85 px-2.5 py-2 sm:px-4 sm:py-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <span className="tabular-nums text-[12px] font-bold text-[var(--ink)] sm:text-[14px]">
+                        {pad2(chart.luckCycles.startMonth)}/
+                        {displayLuckStep.startYear} ·{" "}
+                        <span className="text-[var(--cinnabar)]">
+                          {displayLuckStep.startAge}
+                          {L.ageSuffix}–{displayLuckStep.endAge}
+                          {L.ageSuffix}
+                        </span>
+                      </span>
+                      <span className="hidden tabular-nums text-[11.5px] font-medium text-[var(--muted)] sm:inline">
+                        {displayLuckStep.startYear}–{displayLuckStep.endYear}
+                      </span>
+                    </div>
+
+                    <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <span className="font-serif text-[14px] leading-tight font-bold sm:text-[17px]">
+                        <span
+                          style={{
+                            color:
+                              ELEMENT_COLOR_VAR[
+                                STEMS[displayLuckStep.stemIndex].element
+                              ],
+                          }}
+                        >
+                          {STEMS[displayLuckStep.stemIndex].name[locale]}
+                        </span>{" "}
+                        <span
+                          style={{
+                            color:
+                              ELEMENT_COLOR_VAR[
+                                BRANCHES[displayLuckStep.branchIndex].element
+                              ],
+                          }}
+                        >
+                          {BRANCHES[displayLuckStep.branchIndex].name[locale]}
+                        </span>
+                        <span className="font-sans text-[11.5px] font-semibold text-[var(--ink)] sm:hidden">
+                          {" "}
+                          - {TEN_GOD_MINI[displayLuckStep.tenGod][locale]}
+                        </span>
+                        <span className="hidden font-sans text-[13px] font-semibold text-[var(--ink)] sm:inline">
+                          {" "}
+                          — {TEN_GODS[displayLuckStep.tenGod].short[locale]}
+                        </span>
+                      </span>
+
+                      <span className="hidden text-[12px] font-medium text-[var(--muted)] sm:inline">
+                        {NA_YIN_LIST[displayLuckStep.naYinIndex].name[locale]} ·{" "}
+                        {
+                          LIFE_STAGES[displayLuckStep.lifeStageIndex].name[
+                            locale
+                          ]
+                        }
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                    {activeLuckStep.annualPillars.map((ap) => {
+                  {/* 10 Annual Pillars Vertical List (balanced proportions, no Na Yin) */}
+                  <ul className="divide-y divide-[var(--border)]/60">
+                    {displayLuckStep.annualPillars.map((ap) => {
                       const stem = STEMS[ap.stemIndex];
                       const branch = BRANCHES[ap.branchIndex];
-                      const isCurrent = ap.year === currentYear;
+                      const isCurrentYear = ap.year === currentYear;
+
                       return (
-                        <div
+                        <li
                           key={ap.year}
-                          className={`rounded-xl border px-3 py-2.5 text-center ${
-                            isCurrent
-                              ? "border-[var(--jade)] bg-[var(--jade-soft)]/40"
-                              : "border-[var(--border)] bg-[var(--surface)]"
+                          className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-2 py-1.5 transition-colors sm:grid-cols-[minmax(100px,auto)_minmax(0,1fr)_minmax(0,1fr)_52px] sm:gap-3 sm:px-4 sm:py-2 ${
+                            isCurrentYear
+                              ? "bg-[var(--jade-soft)] font-semibold"
+                              : "hover:bg-[var(--surface-muted)]/45"
                           }`}
                         >
-                          <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
-                            <span className="font-semibold text-[var(--ink)]">
+                          {isCurrentYear && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-y-0 left-0 w-[3px] bg-[var(--jade)]"
+                            />
+                          )}
+                          {/* Mobile compact single-line format */}
+                          <div className="flex min-w-0 items-center gap-1 text-[11px] sm:hidden">
+                            {isCurrentYear && (
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--jade)]"
+                              />
+                            )}
+                            <span
+                              className={`tabular-nums font-medium ${
+                                isCurrentYear
+                                  ? "font-bold text-[var(--jade)]"
+                                  : "text-[var(--ink)]"
+                              }`}
+                            >
                               {ap.year}
                             </span>
-                            <span>
-                              {ap.age} {L.ageShort}
+                            <span className="text-[var(--muted)]">-</span>
+                            <span className="font-serif text-[12px] leading-tight font-bold whitespace-nowrap">
+                              <span
+                                style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
+                              >
+                                {stem.name[locale]}
+                              </span>{" "}
+                              <span
+                                style={{
+                                  color: ELEMENT_COLOR_VAR[branch.element],
+                                }}
+                              >
+                                {branch.name[locale]}
+                              </span>
                             </span>
                           </div>
-                          <div className="mt-1 flex items-center justify-center gap-1 font-serif text-lg font-bold">
+                          <span
+                            className={`shrink-0 text-right text-[10.5px] sm:hidden ${
+                              isCurrentYear
+                                ? "font-semibold text-[var(--jade)]"
+                                : "font-medium text-[var(--muted)]"
+                            }`}
+                          >
+                            {TEN_GOD_MINI[ap.tenGod][locale]}
+                          </span>
+
+                          {/* Tablet & Desktop 4-column ledger */}
+                          <div className="hidden items-center gap-2 sm:flex">
                             <span
-                              style={{
-                                color: ELEMENT_COLOR_VAR[stem.element],
-                              }}
+                              className={`tabular-nums text-[13.5px] font-semibold ${
+                                isCurrentYear
+                                  ? "font-bold text-[var(--jade)]"
+                                  : "text-[var(--ink)]"
+                              }`}
+                            >
+                              {ap.year}
+                            </span>
+                            {isCurrentYear && (
+                              <span className="rounded-full border border-[var(--jade)] bg-[var(--panel-body)] px-2 py-0.5 text-[10.5px] leading-none font-semibold text-[var(--jade)]">
+                                {L.currentTag}
+                              </span>
+                            )}
+                          </div>
+                          <span className="hidden font-serif text-[15.5px] leading-tight font-bold whitespace-nowrap sm:inline">
+                            <span
+                              style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
                             >
                               {stem.name[locale]}
-                            </span>
+                            </span>{" "}
                             <span
                               style={{
                                 color: ELEMENT_COLOR_VAR[branch.element],
@@ -868,168 +890,34 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                             >
                               {branch.name[locale]}
                             </span>
-                          </div>
-                          <div className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                          </span>
+                          <span className="hidden text-[13px] font-medium text-[var(--ink)]/85 sm:inline">
                             {TEN_GODS[ap.tenGod].short[locale]}
-                          </div>
-                        </div>
+                          </span>
+                          <span
+                            className={`hidden tabular-nums text-right text-[12.5px] sm:inline ${
+                              isCurrentYear
+                                ? "font-bold text-[var(--jade)]"
+                                : "text-[var(--muted)]"
+                            }`}
+                          >
+                            {ap.age}
+                            {L.ageSuffix}
+                          </span>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 </div>
               )}
             </div>
-          </section>
-        )}
+          </div>
+        </div>
+      </section>
 
-        {/* Tab 2: Interactions */}
-        {activeTab === "interactions" && (
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel-body)] p-5 sm:p-6">
-            {chart.interactions.length === 0 ? (
-              <p className="text-[14px] text-[var(--muted)]">
-                {L.noInteractions}
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--border)]">
-                {chart.interactions.map((item, idx) => (
-                  <li
-                    key={`${item.type}-${idx}`}
-                    className="flex flex-col justify-between gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-                  >
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
-                          item.tone === "harmony"
-                            ? "bg-[var(--jade-soft)] text-[var(--jade)]"
-                            : "bg-[var(--cinnabar)]/15 text-[var(--cinnabar)]"
-                        }`}
-                      >
-                        {item.tone === "harmony" ? L.harmonyTag : L.tensionTag}
-                      </span>
-                      <span className="text-[14.5px] font-semibold text-[var(--ink)]">
-                        {item.label[locale]}
-                      </span>
-                      {item.resultElement && (
-                        <span className="inline-flex items-center gap-1 text-[13px] text-[var(--muted)]">
-                          →{" "}
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{
-                              backgroundColor:
-                                ELEMENT_COLOR_VAR[item.resultElement],
-                            }}
-                          />
-                          {ELEMENT_SHORT_NAME[item.resultElement][locale]}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.positions.map((pos) => (
-                        <span
-                          key={pos}
-                          className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[12px] font-medium text-[var(--muted)]"
-                        >
-                          {PILLAR_SHORT_LABELS[pos][locale]}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-
-        {/* Tab 3: Shen Sha */}
-        {activeTab === "shensha" && (
-          <section className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--panel-body)] p-5 sm:p-6">
-            {chart.shenSha.length === 0 ? (
-              <p className="text-[14px] text-[var(--muted)]">{L.noShenSha}</p>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2">
-                {/* Auspicious Stars */}
-                <div className="space-y-3">
-                  <h4 className="text-[14px] font-semibold text-[var(--jade)]">
-                    {L.auspiciousGroup} ({auspiciousStars.length})
-                  </h4>
-                  {auspiciousStars.length === 0 ? (
-                    <p className="text-[13px] text-[var(--muted)]">—</p>
-                  ) : (
-                    <ul className="divide-y divide-[var(--border)]">
-                      {auspiciousStars.map((hit) => {
-                        const meta = SHEN_SHA_META[hit.id];
-                        return (
-                          <li key={hit.id} className="space-y-1 py-3 first:pt-0">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[14.5px] font-semibold text-[var(--ink)]">
-                                {meta.name[locale]}
-                              </span>
-                              <div className="flex flex-wrap gap-1">
-                                {hit.positions.map((pos) => (
-                                  <span
-                                    key={pos}
-                                    className="rounded-md bg-[var(--jade-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--jade)]"
-                                  >
-                                    {PILLAR_SHORT_LABELS[pos][locale]}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                            <p className="text-[13px] leading-relaxed text-[var(--muted)]">
-                              {meta.meaning[locale]}
-                            </p>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-
-                {/* Neutral & Caution Stars */}
-                <div className="space-y-3">
-                  <h4 className="text-[14px] font-semibold text-[var(--muted)]">
-                    {L.cautionGroup} ({otherStars.length})
-                  </h4>
-                  {otherStars.length === 0 ? (
-                    <p className="text-[13px] text-[var(--muted)]">—</p>
-                  ) : (
-                    <ul className="divide-y divide-[var(--border)]">
-                      {otherStars.map((hit) => {
-                        const meta = SHEN_SHA_META[hit.id];
-                        return (
-                          <li key={hit.id} className="space-y-1 py-3 first:pt-0">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[14.5px] font-semibold text-[var(--ink)]">
-                                {meta.name[locale]}
-                              </span>
-                              <div className="flex flex-wrap gap-1">
-                                {hit.positions.map((pos) => (
-                                  <span
-                                    key={pos}
-                                    className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--muted)]"
-                                  >
-                                    {PILLAR_SHORT_LABELS[pos][locale]}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                            <p className="text-[13px] leading-relaxed text-[var(--muted)]">
-                              {meta.meaning[locale]}
-                            </p>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <p className="border-t border-[var(--border)] pt-4 text-[12.5px] text-[var(--muted)]">
-              {L.shenShaDisclaimer}
-            </p>
-          </section>
-        )}
+      <p className="text-center text-[11px] text-[var(--muted)] sm:text-[12px]">
+        {L.watermarkFooter}
+      </p>
       </div>
     </div>
   );

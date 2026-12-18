@@ -174,8 +174,10 @@ export interface BaziChartResult {
   shenSha: ShenShaHit[];
   luckCycles: {
     forward: boolean;
+    qiyunDays: number;
     startAgeYears: number;
     startAgeMonths: number;
+    startMonth: number;
     steps: LuckCycleStep[];
   };
   warnings: WarningCode[];
@@ -697,6 +699,16 @@ function computeShenSha(
     td.kind === "stem" ? matchStems([td.idx]) : matchBranches([td.idx]),
   );
 
+  // Guoyin Seal (Year or Day Stem -> Branch).
+  const GUOYIN = [10, 11, 1, 2, 1, 2, 4, 5, 7, 8];
+  addHit("guoyin", matchBranches([GUOYIN[yg], GUOYIN[dg]]));
+
+  // Kuigang (Day Pillar is Geng Chen, Geng Xu, Ren Chen, or Wu Xu).
+  const KUIGANG: Array<[number, number]> = [[6, 4], [6, 10], [8, 4], [4, 10]];
+  if (KUIGANG.some(([s, b]) => s === dg && b === dz)) {
+    addHit("kuigang", ["day"]);
+  }
+
   // Yuede (Month Branch Three Harmony -> Stem).
   const YUEDE: number[] = [8, 6, 2, 0, 8, 6, 2, 0, 8, 6, 2, 0];
   addHit("yuede", matchStems([YUEDE[mz]]));
@@ -951,17 +963,25 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
   const diffDays = Math.abs(targetJieMs - birthUtcMs) / DAY_MS;
   const { years: startAgeYears, months: startAgeMonths } = qiyunFromDays(diffDays);
 
-  const steps: LuckCycleStep[] = [];
-  const roundedStart = startAgeYears;
+  // Compute start year and month in nominal age (birth year = age 1).
+  const rawStartMonth = solarDate.month + startAgeMonths;
+  const monthCarry = rawStartMonth > 12 ? 1 : 0;
+  const startMonth = rawStartMonth > 12 ? rawStartMonth - 12 : rawStartMonth;
+  const firstLuckYear = Math.max(
+    solarDate.year,
+    solarDate.year + startAgeYears - 1 + monthCarry,
+  );
+  const firstLuckAge = firstLuckYear - solarDate.year + 1;
 
-  if (startAgeYears > 0 || startAgeMonths > 0) {
-    const preEndAge = Math.max(0, roundedStart - 1);
-    const preEndYear = solarDate.year + preEndAge;
+  const steps: LuckCycleStep[] = [];
+
+  if (firstLuckYear > solarDate.year) {
+    const preEndYear = firstLuckYear - 1;
     steps.push({
       index: 0,
       isPreLuck: true,
-      startAge: 0,
-      endAge: preEndAge,
+      startAge: 1,
+      endAge: preEndYear - solarDate.year + 1,
       startYear: solarDate.year,
       endYear: preEndYear,
       stemIndex: monthStem,
@@ -984,9 +1004,9 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
   for (let stepIdx = 1; stepIdx <= 8; stepIdx++) {
     curStem = mod(curStem + delta, 10);
     curBranch = mod(curBranch + delta, 12);
-    const startAge = roundedStart + (stepIdx - 1) * 10;
+    const startAge = firstLuckAge + (stepIdx - 1) * 10;
     const endAge = startAge + 9;
-    const startYear = solarDate.year + startAge;
+    const startYear = firstLuckYear + (stepIdx - 1) * 10;
     const endYear = startYear + 9;
     const gz = gzIndexFromPair(curStem, curBranch);
 
@@ -1055,8 +1075,10 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
     shenSha,
     luckCycles: {
       forward,
+      qiyunDays: diffDays,
       startAgeYears,
       startAgeMonths,
+      startMonth,
       steps,
     },
     warnings: uniqueWarnings,

@@ -120,6 +120,9 @@ export const messages = {
       introP2: "Đó chính là lý do tại sao chúng tôi có mặt ở đây.",
       storyTag: "Khởi nguồn",
       storyTitle: "2. Câu chuyện thành lập",
+      founderName: "Vương Đạt",
+      founderRole: "Nhà sáng lập · Bát Tự Vương Giả",
+      founderAlt: "Chân dung Vương Đạt — Nhà sáng lập Bát Tự Vương Giả",
       storyP1: "Bát Tự Vương Giả ra đời năm 2027, do Vương Đạt sáng lập.",
       storyP2:
         "Anh không xuất thân từ gia đình thầy bói hay phong thủy. Anh là một người ngoài cuộc, bước vào Bát Tự trong lúc cuộc đời nhiều biến cố nhất, khi không còn chỗ nào để bám víu. Anh tìm đến Bát Tự không phải để tìm một lời phán xét, mà để hiểu mình hơn, để biết vì sao mọi chuyện lại đi như vậy.",
@@ -327,6 +330,9 @@ export const messages = {
       introP2: "That is exactly why we are here.",
       storyTag: "Origin",
       storyTitle: "2. Our Founding Story",
+      founderName: "Vuong Dat",
+      founderRole: "Founder · Vuong Gia Bazi",
+      founderAlt: "Portrait of Vuong Dat — Founder of Vuong Gia Bazi",
       storyP1: "Vuong Gia Bazi was founded in 2027 by Vuong Dat.",
       storyP2:
         "He did not come from a lineage of fortune tellers or feng shui masters. He entered Bazi as an outsider during his most turbulent season, with nowhere else to hold on. He turned to Bazi not for fatalistic verdicts, but to understand himself and see why events unfolded the way they did.",
