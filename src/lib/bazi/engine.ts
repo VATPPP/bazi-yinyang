@@ -93,7 +93,6 @@ export type InteractionType =
   | "branch_three_harmony"
   | "branch_half_harmony"
   | "branch_directional"
-  | "branch_hidden_combine"
   | "branch_clash"
   | "branch_punishment"
   | "branch_harm";
@@ -175,10 +174,8 @@ export interface BaziChartResult {
   shenSha: ShenShaHit[];
   luckCycles: {
     forward: boolean;
-    qiyunDays: number;
     startAgeYears: number;
     startAgeMonths: number;
-    startMonth: number;
     steps: LuckCycleStep[];
   };
   warnings: WarningCode[];
@@ -513,11 +510,6 @@ function computeInteractions(pillars: PillarData[]): ChartInteraction[] {
     [0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10],
   ];
   const selfPunishments = new Set([4, 6, 9, 11]); // Chen, Wu, You, Hai
-  const hiddenCombines: [number, number][] = [
-    [2, 1], // Yin-Chou
-    [3, 8], // Mao-Shen
-    [6, 11], // Wu-Hai
-  ];
 
   const seenPairs = new Set<string>();
   for (let i = 0; i < pillars.length; i++) {
@@ -539,22 +531,6 @@ function computeInteractions(pillars: PillarData[]): ChartInteraction[] {
           label: {
             vi: `Lục hợp: ${BRANCHES[b1].name.vi} – ${BRANCHES[b2].name.vi}`,
             en: `Six Harmony: ${BRANCHES[b1].name.en} – ${BRANCHES[b2].name.en}`,
-          },
-        });
-      }
-
-      const isHiddenCombine = hiddenCombines.some(
-        ([a, b]) => (b1 === a && b2 === b) || (b1 === b && b2 === a),
-      );
-      if (isHiddenCombine && !seenPairs.has(`hc:${pairKey}`)) {
-        seenPairs.add(`hc:${pairKey}`);
-        results.push({
-          type: "branch_hidden_combine",
-          tone: "harmony",
-          positions: [posList[i], posList[j]],
-          label: {
-            vi: `Ám hợp: ${BRANCHES[b1].name.vi} – ${BRANCHES[b2].name.vi}`,
-            en: `Hidden Combine: ${BRANCHES[b1].name.en} – ${BRANCHES[b2].name.en}`,
           },
         });
       }
@@ -628,28 +604,14 @@ function computeInteractions(pillars: PillarData[]): ChartInteraction[] {
     const matched = trio
       .map((b) => pillars.find((p) => p.branchIndex === b))
       .filter((p): p is PillarData => Boolean(p));
-    const trioNameVi = trio.map((b) => BRANCHES[b].name.vi).join("–");
-    const trioNameEn = trio.map((b) => BRANCHES[b].name.en).join("–");
     if (matched.length === 3) {
       results.push({
         type: "branch_punishment",
         tone: "tension",
         positions: matched.map((p) => p.position),
         label: {
-          vi: `Tam hình: ${trioNameVi}`,
-          en: `Three Punishment: ${trioNameEn}`,
-        },
-      });
-    } else if (matched.length === 2) {
-      // Partial trio: flag the pair as a punishment (e.g., Wei-Xu within Chou-Xu-Wei).
-      const [p1, p2] = matched;
-      results.push({
-        type: "branch_punishment",
-        tone: "tension",
-        positions: [p1.position, p2.position],
-        label: {
-          vi: `Tương hình: ${BRANCHES[p1.branchIndex].name.vi} – ${BRANCHES[p2.branchIndex].name.vi} (${trioNameVi})`,
-          en: `Punishment: ${BRANCHES[p1.branchIndex].name.en} – ${BRANCHES[p2.branchIndex].name.en} (${trioNameEn})`,
+          vi: `Tam hình: ${trio.map((b) => BRANCHES[b].name.vi).join(" – ")}`,
+          en: `Three Punishment: ${trio.map((b) => BRANCHES[b].name.en).join(" – ")}`,
         },
       });
     }
@@ -734,16 +696,6 @@ function computeShenSha(
     "tiande",
     td.kind === "stem" ? matchStems([td.idx]) : matchBranches([td.idx]),
   );
-
-  // Guoyin Seal (Year or Day Stem -> Branch).
-  const GUOYIN = [10, 11, 1, 2, 1, 2, 4, 5, 7, 8];
-  addHit("guoyin", matchBranches([GUOYIN[yg], GUOYIN[dg]]));
-
-  // Kuigang (Day Pillar is Geng Chen, Geng Xu, Ren Chen, or Wu Xu).
-  const KUIGANG: Array<[number, number]> = [[6, 4], [6, 10], [8, 4], [4, 10]];
-  if (KUIGANG.some(([s, b]) => s === dg && b === dz)) {
-    addHit("kuigang", ["day"]);
-  }
 
   // Yuede (Month Branch Three Harmony -> Stem).
   const YUEDE: number[] = [8, 6, 2, 0, 8, 6, 2, 0, 8, 6, 2, 0];
@@ -999,26 +951,17 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
   const diffDays = Math.abs(targetJieMs - birthUtcMs) / DAY_MS;
   const { years: startAgeYears, months: startAgeMonths } = qiyunFromDays(diffDays);
 
-  // Luck start uses nominal age (tuoi mu): age 1 = birth year, so the first cycle
-  // begins in year (birthYear + startAgeYears - 1), at birth month + startAgeMonths.
-  const rawStartMonth = solarDate.month + startAgeMonths;
-  const monthCarry = rawStartMonth > 12 ? 1 : 0;
-  const startMonth = rawStartMonth > 12 ? rawStartMonth - 12 : rawStartMonth;
-  const firstLuckYear = Math.max(
-    solarDate.year,
-    solarDate.year + startAgeYears - 1 + monthCarry,
-  );
-  const firstLuckAge = firstLuckYear - solarDate.year + 1;
-
   const steps: LuckCycleStep[] = [];
+  const roundedStart = startAgeYears;
 
-  if (firstLuckYear > solarDate.year) {
-    const preEndYear = firstLuckYear - 1;
+  if (startAgeYears > 0 || startAgeMonths > 0) {
+    const preEndAge = Math.max(0, roundedStart - 1);
+    const preEndYear = solarDate.year + preEndAge;
     steps.push({
       index: 0,
       isPreLuck: true,
-      startAge: 1,
-      endAge: preEndYear - solarDate.year + 1,
+      startAge: 0,
+      endAge: preEndAge,
       startYear: solarDate.year,
       endYear: preEndYear,
       stemIndex: monthStem,
@@ -1041,9 +984,9 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
   for (let stepIdx = 1; stepIdx <= 8; stepIdx++) {
     curStem = mod(curStem + delta, 10);
     curBranch = mod(curBranch + delta, 12);
-    const startAge = firstLuckAge + (stepIdx - 1) * 10;
+    const startAge = roundedStart + (stepIdx - 1) * 10;
     const endAge = startAge + 9;
-    const startYear = firstLuckYear + (stepIdx - 1) * 10;
+    const startYear = solarDate.year + startAge;
     const endYear = startYear + 9;
     const gz = gzIndexFromPair(curStem, curBranch);
 
@@ -1112,10 +1055,8 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
     shenSha,
     luckCycles: {
       forward,
-      qiyunDays: diffDays,
       startAgeYears,
       startAgeMonths,
-      startMonth,
       steps,
     },
     warnings: uniqueWarnings,
