@@ -70,7 +70,7 @@ export function HomeView() {
 
   return (
     <div className="space-y-9">
-      <section className="space-y-3.5">
+      <section className="animate-about-rise space-y-3.5">
         <h1 className="font-serif text-[28px] leading-snug font-bold text-[var(--ink)] sm:text-[36px] lg:text-[40px] lg:whitespace-nowrap">
           {t.home.title}
         </h1>
@@ -93,14 +93,21 @@ export function HomeView() {
         </div>
       </section>
 
-      <BaziForm
-        key={formSeed.key}
-        initialValue={formSeed.value}
-        onCalculate={setInput}
-      />
+      <div
+        style={{ animationDelay: "90ms" }}
+        className="animate-about-rise"
+      >
+        <BaziForm
+          key={formSeed.key}
+          initialValue={formSeed.value}
+          onCalculate={setInput}
+        />
+      </div>
 
       {chart && input && (
-        <BaziChartResultView key={chartKey} chart={chart} input={input} />
+        <div className="animate-page-enter">
+          <BaziChartResultView key={chartKey} chart={chart} input={input} />
+        </div>
       )}
     </div>
   );

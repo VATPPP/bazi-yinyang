@@ -154,7 +154,10 @@ export function ElementsView() {
         </div>
 
         {/* Selected element details */}
-        <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
+        <section
+          key={selected}
+          className="animate-luck-panel overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]"
+        >
           <div className="flex flex-col justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-6 py-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <span

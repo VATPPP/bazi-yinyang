@@ -3,7 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Compass, Quote, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Compass, Quote, Star } from "lucide-react";
+
+function BaguaIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <polygon points="8.2,2.5 15.8,2.5 21.5,8.2 21.5,15.8 15.8,21.5 8.2,21.5 2.5,15.8 2.5,8.2" />
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 7.8a2.1 2.1 0 0 1 0 4.2 2.1 2.1 0 0 0 0 4.2" />
+      <circle cx="12" cy="9.9" r="0.7" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="14.1" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 import { usePreferences } from "@/components/PreferencesProvider";
 
 function Reveal({
@@ -96,9 +117,9 @@ export function AboutView() {
   const A = t.about;
 
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="w-full min-w-0 space-y-10 overflow-x-clip sm:space-y-12">
       {/* Borderless hero blending directly into the page canvas */}
-      <section className="relative px-2 pt-3 pb-1 text-center sm:pt-5">
+      <section className="relative pt-3 pb-1 text-center sm:pt-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 -z-0 mx-auto h-72 max-w-3xl bg-[radial-gradient(ellipse_at_center,_rgba(43,107,132,0.09)_0%,_rgba(198,154,75,0.07)_42%,_transparent_74%)]"
@@ -107,9 +128,9 @@ export function AboutView() {
         <div className="relative z-10">
           <div
             style={{ animationDelay: "0ms" }}
-            className="animate-about-rise mx-auto inline-flex items-center gap-1.5 rounded-full border border-[#c69a4b]/35 bg-[#c69a4b]/10 px-4 py-1 text-[12.5px] font-semibold tracking-wide text-[#9a7228] dark:text-[#e0ba72]"
+            className="animate-about-rise mx-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-4 py-1 text-[12.5px] font-semibold tracking-wide text-[var(--jade)] shadow-2xs"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <BaguaIcon className="h-4 w-4" />
             <span>{A.heroBadge}</span>
           </div>
 
@@ -131,15 +152,13 @@ export function AboutView() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 via-black/10 to-transparent"
               />
-              <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--panel-body)]/92 px-3.5 py-2 text-left backdrop-blur-sm sm:right-auto sm:bottom-4 sm:left-4 sm:px-4">
-                <div>
-                  <p className="font-serif text-[14.5px] leading-tight font-bold text-[var(--ink)] sm:text-[16px]">
-                    {A.founderName}
-                  </p>
-                  <p className="mt-0.5 text-[11.5px] font-medium text-[var(--jade)] sm:text-[12.5px]">
-                    {A.founderRole}
-                  </p>
-                </div>
+              <div className="absolute bottom-2.5 left-2.5 w-fit max-w-[calc(100%-20px)] rounded-xl border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-3 py-1.5 text-left shadow-xs backdrop-blur-sm sm:bottom-4 sm:left-4 sm:px-4 sm:py-2">
+                <p className="font-serif text-[13px] leading-tight font-bold text-[var(--ink)] sm:text-[16px]">
+                  {A.founderName}
+                </p>
+                <p className="mt-0.5 text-[10px] leading-tight font-medium text-[var(--jade)] sm:text-[12.5px]">
+                  {A.founderRole}
+                </p>
               </div>
             </div>
           </div>
@@ -157,7 +176,7 @@ export function AboutView() {
             </Link>
             <Link
               href="/ngu-hanh"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel-body)] px-6 py-3 text-[15px] font-semibold text-[var(--ink)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--jade)]/50 hover:bg-[var(--jade-soft)]/50"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-6 py-3 text-[15px] font-semibold text-[var(--ink)] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--jade)]/60"
             >
               <Compass className="h-4 w-4 text-[var(--jade)]" aria-hidden="true" />
               <span>{A.ctaElements}</span>
@@ -190,9 +209,9 @@ export function AboutView() {
 
       {/* 2. Founding Story + Brand Banner */}
       <Reveal>
-        <section className="rounded-3xl border border-[var(--border)] bg-[var(--panel-body)] p-5 shadow-xs sm:p-8">
+        <section className="rounded-3xl border border-[var(--jade)]/20 bg-[linear-gradient(135deg,var(--panel-body)_0%,var(--jade-soft)_60%,rgba(198,154,75,0.10)_100%)] p-5 shadow-xs sm:p-8">
           <div className="grid gap-6 lg:grid-cols-[1.05fr_1.15fr] lg:items-center lg:gap-8">
-            <div className="flex items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--jade-soft)_0%,var(--surface)_60%,rgba(198,154,75,0.10)_100%)] p-4 sm:p-6">
+            <div className="flex items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--jade-soft)_0%,var(--panel-body)_65%,rgba(198,154,75,0.10)_100%)] p-4 sm:p-6">
               <Image
                 src="/images/about-banner.png"
                 alt={A.bannerAlt}
@@ -205,7 +224,7 @@ export function AboutView() {
 
             <div className="space-y-4">
               <div className="space-y-3">
-                <span className="inline-block rounded-full bg-[#c69a4b]/15 px-3 py-0.5 text-[12px] font-semibold tracking-wider text-[#9a7228] uppercase dark:text-[#e0ba72]">
+                <span className="inline-block rounded-full bg-[var(--panel-body)]/85 px-3 py-0.5 text-[12px] font-semibold tracking-wider text-[var(--jade)] uppercase">
                   {A.storyTag}
                 </span>
                 <h2 className="font-serif text-2xl font-bold text-[var(--ink)] sm:text-[26px]">
@@ -272,10 +291,10 @@ export function AboutView() {
           </div>
         </Reveal>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid min-w-0 gap-5 md:grid-cols-3 md:gap-6">
           {A.testimonials.map((item, idx) => (
-            <Reveal key={item.name} delayMs={idx * 110} className="h-full">
-              <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[linear-gradient(180deg,var(--jade-soft)_0%,var(--panel-body)_34%)] p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[var(--jade)]/45 hover:shadow-md">
+            <Reveal key={item.name} delayMs={idx * 110} className="h-full min-w-0">
+              <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[linear-gradient(180deg,var(--jade-soft)_0%,var(--panel-body)_34%)] p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[var(--jade)]/45 hover:shadow-md sm:p-6">
                 <Quote
                   aria-hidden="true"
                   className="pointer-events-none absolute top-5 right-5 h-11 w-11 text-[var(--jade)] opacity-[0.07] transition-opacity duration-200 group-hover:opacity-[0.12]"

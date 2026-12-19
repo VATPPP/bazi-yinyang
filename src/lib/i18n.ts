@@ -210,6 +210,19 @@ export const messages = {
       femaleTag: "Nữ",
       loadError: "Chưa tải được danh sách lá số. Vui lòng thử lại.",
     },
+    donate: {
+      buttonLabel: "Mua trà đá cho page",
+      shortLabel: "Mua trà đá",
+      title: "Mua trà đá cho page",
+      subtitle:
+        "Nếu lá số giúp ích cho bạn, một ly trà đá là nguồn động viên rất ấm áp để tụi mình tiếp tục duy trì và nâng cấp web mỗi ngày.",
+      accountHolder: "Chủ tài khoản",
+      accountNumber: "Số tài khoản",
+      copyBtn: "Sao chép",
+      copiedBtn: "Đã chép",
+      scanHint: "Quét bằng ứng dụng ngân hàng hoặc ví điện tử hỗ trợ VietQR",
+      closeLabel: "Đóng hộp thoại",
+    },
   },
   en: {
     brand: "Vuong Gia Bazi",
@@ -418,6 +431,19 @@ export const messages = {
       maleTag: "Male",
       femaleTag: "Female",
       loadError: "Could not load saved charts. Please try again.",
+    },
+    donate: {
+      buttonLabel: "Buy us an iced tea",
+      shortLabel: "Iced tea",
+      title: "Buy us an iced tea",
+      subtitle:
+        "If this chart brought you clarity, a glass of iced tea keeps our small team motivated to maintain and improve the site.",
+      accountHolder: "Account holder",
+      accountNumber: "Account number",
+      copyBtn: "Copy",
+      copiedBtn: "Copied",
+      scanHint: "Scan with any banking or e-wallet app supporting VietQR",
+      closeLabel: "Close dialog",
     },
   },
 } as const;

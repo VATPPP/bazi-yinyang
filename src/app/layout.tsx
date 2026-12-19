@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FloatingContactBubbles } from "@/components/FloatingContactBubbles";
+import { PageTransition } from "@/components/PageTransition";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 
@@ -63,9 +64,9 @@ export default function RootLayout({
         <PreferencesProvider>
           <AuthProvider>
             <Navbar />
-            <main className="mx-auto w-full max-w-[1120px] flex-1 px-3 py-6 sm:px-8 sm:py-10">
-              <div className="content-frame rounded-2xl p-4 sm:rounded-3xl sm:p-10">
-                {children}
+            <main className="mx-auto w-full max-w-[1120px] min-w-0 flex-1 overflow-x-clip px-3 py-4 sm:px-8 sm:py-10">
+              <div className="content-frame w-full min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-10">
+                <PageTransition>{children}</PageTransition>
               </div>
             </main>
             <Footer />

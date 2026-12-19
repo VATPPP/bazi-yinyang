@@ -109,6 +109,11 @@ export const siteConfig = {
     zaloHref: "https://zalo.me/0708763253",
     messengerHref: "https://m.me/vuong.at.776685",
   },
+  donate: {
+    accountName: "VUONG AN TAN DAT",
+    accountNumber: "0708763253",
+    qrImage: "/images/donate-qr.png",
+  },
   socials: [
     {
       key: "zalo",

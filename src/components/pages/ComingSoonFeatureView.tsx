@@ -24,7 +24,7 @@ export function ComingSoonFeatureView({ slug }: ComingSoonFeatureViewProps) {
       <ElementsCategorySidebar />
 
       <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_top,_rgba(198,154,75,0.14),_transparent_58%),var(--panel-body)] px-6 py-12 text-center sm:px-10 sm:py-14">
-        <div className="mx-auto mb-5 inline-flex h-13 w-13 items-center justify-center rounded-2xl border border-[#c69a4b]/35 bg-[#c69a4b]/15 text-[#9a7228] dark:text-[#e0ba72]">
+        <div className="animate-soft-float mx-auto mb-5 inline-flex h-13 w-13 items-center justify-center rounded-2xl border border-[#c69a4b]/35 bg-[#c69a4b]/15 text-[#9a7228] dark:text-[#e0ba72]">
           <Sparkles className="h-6 w-6" aria-hidden="true" />
         </div>
 

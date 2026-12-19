@@ -34,12 +34,12 @@ export function Navbar() {
   const elementsActive = pathname.startsWith("/ngu-hanh");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-[78px] max-w-[1120px] items-center justify-between gap-6 px-5 sm:px-8">
+    <header className="sticky top-0 z-40 w-full overflow-x-clip border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-[68px] w-full max-w-[1120px] items-center justify-between gap-2 px-3.5 sm:h-[78px] sm:gap-6 sm:px-8">
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className="flex shrink-0 items-center gap-3 text-[var(--ink)]"
+          className="flex min-w-0 shrink-0 items-center gap-2 text-[var(--ink)] sm:gap-3"
         >
           <Image
             src="/images/logo.png"
@@ -48,9 +48,9 @@ export function Navbar() {
             height={48}
             priority
             unoptimized
-            className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#c69a4b]/45 sm:h-12 sm:w-12"
+            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#c69a4b]/45 sm:h-12 sm:w-12"
           />
-          <span className="font-serif text-[21px] font-bold tracking-tight whitespace-nowrap sm:text-[24px]">
+          <span className="font-serif text-[17.5px] font-bold tracking-tight whitespace-nowrap min-[390px]:text-[19px] sm:text-[24px]">
             {t.brand}
           </span>
         </Link>
@@ -227,12 +227,12 @@ export function Navbar() {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:hidden">
           <button
             type="button"
             onClick={toggleLocale}
             aria-label={t.controls.toggleLocale}
-            className="rounded-full border border-[var(--border)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--ink)]"
+            className="min-w-[36px] rounded-full border border-[var(--border)] px-2 py-1 text-center text-[11.5px] font-semibold text-[var(--ink)] sm:min-w-[44px] sm:px-2.5 sm:py-1.5 sm:text-[12px]"
           >
             {locale === "vi" ? "EN" : "VI"}
           </button>
@@ -240,7 +240,7 @@ export function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label={t.controls.toggleTheme}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] text-[var(--ink)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] text-[var(--ink)] sm:h-9 sm:w-9"
           >
             {theme === "light" ? (
               <Moon className="h-4 w-4" />
@@ -253,9 +253,9 @@ export function Navbar() {
             onClick={() => setOpen((prev) => !prev)}
             aria-label={open ? t.controls.closeMenu : t.controls.openMenu}
             aria-expanded={open}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] text-[var(--ink)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--ink)] sm:h-9 sm:w-9"
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {open ? <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" /> : <Menu className="h-4.5 w-4.5 sm:h-5 sm:w-5" />}
           </button>
         </div>
       </div>

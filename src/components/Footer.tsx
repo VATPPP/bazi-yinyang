@@ -63,7 +63,7 @@ export function Footer() {
   return (
     <footer
       id="footer-contact"
-      className="mt-auto border-t border-[var(--border)] bg-[var(--surface)]/95"
+      className="mt-auto w-full overflow-x-clip border-t border-[var(--border)] bg-[var(--surface)]/95"
     >
       <div className="mx-auto max-w-[1120px] px-5 py-10 sm:px-8">
         <div className="grid gap-8 md:grid-cols-[1.5fr_1.05fr_0.95fr] md:items-center">
