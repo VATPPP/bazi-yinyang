@@ -2,24 +2,34 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Check, ChevronUp, Copy, CupSoda, MessageCircle, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Copy,
+  CupSoda,
+  MessageCircle,
+  X,
+} from "lucide-react";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { siteConfig } from "@/lib/site-config";
 
 export function FloatingContactBubbles() {
   const { locale, t } = usePreferences();
   const D = t.donate;
+  const [teaCollapsed, setTeaCollapsed] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const toggleLabel = expanded
     ? locale === "vi"
-      ? "Thu gọn tiện ích"
-      : "Collapse shortcuts"
+      ? "Thu gọn liên hệ"
+      : "Collapse contact"
     : locale === "vi"
-      ? "Liên hệ & ủng hộ"
-      : "Contact & support";
+      ? "Liên hệ nhanh"
+      : "Quick contact";
 
   useEffect(() => {
     if (!donateOpen) return;
@@ -42,40 +52,62 @@ export function FloatingContactBubbles() {
 
   return (
     <>
-      {/* Unified collapsible quick-action dock (Donate QR, Zalo, Messenger) */}
+      {/* Standalone collapsible donate pill (above chat bubble on mobile, top-right on desktop) */}
+      <div
+        data-export-hide="true"
+        className={`fixed right-0 z-[45] flex items-center transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] sm:top-[88px] sm:bottom-auto ${
+          expanded ? "bottom-[182px]" : "bottom-[72px]"
+        }`}
+      >
+        {teaCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setTeaCollapsed(false)}
+            aria-label={D.expandLabel}
+            title={D.shortLabel}
+            className="inline-flex cursor-pointer items-center justify-center rounded-l-full border border-r-0 border-[#c69a4b]/45 bg-gradient-to-r from-[#b87f24] to-[#d6a344] py-3 pr-2 pl-2.5 text-white shadow-md transition-all duration-200 hover:pr-2.5 hover:pl-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c28a2e]"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="mr-2.5 flex items-center overflow-hidden rounded-full border border-[#c69a4b]/45 bg-gradient-to-r from-[#b87f24] to-[#d6a344] text-white shadow-md transition-all duration-200 hover:shadow-lg sm:mr-4">
+            <button
+              type="button"
+              onClick={() => setDonateOpen(true)}
+              aria-label={D.buttonLabel}
+              title={D.buttonLabel}
+              className="inline-flex cursor-pointer items-center gap-2 py-2.5 pr-3.5 pl-4 text-[15px] font-semibold whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white sm:py-3 sm:pr-4 sm:pl-5 sm:text-[16px]"
+            >
+              <CupSoda className="h-5 w-5 shrink-0 sm:h-5.5 sm:w-5.5" aria-hidden="true" />
+              <span>{D.shortLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTeaCollapsed(true)}
+              aria-label={D.collapseLabel}
+              title={D.collapseLabel}
+              className="inline-flex cursor-pointer items-center justify-center self-stretch border-l border-white/25 px-3 transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white sm:px-3.5"
+            >
+              <ChevronRight className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible quick-contact dock (Zalo, Messenger) */}
       <div
         data-export-hide="true"
         aria-label={toggleLabel}
-        className="fixed right-3 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6"
+        className="pointer-events-none fixed right-3 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6"
       >
         <div
           aria-hidden={!expanded}
           className={`flex flex-col items-end gap-2.5 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             expanded
-              ? "translate-y-0 scale-100 opacity-100"
+              ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
               : "pointer-events-none translate-y-3 scale-95 opacity-0"
           }`}
         >
-          {/* Donate QR */}
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-[var(--border)] bg-[var(--panel-body)]/95 px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap text-[var(--ink)] shadow-sm backdrop-blur-xs sm:text-[12px]">
-              {D.shortLabel}
-            </span>
-            <button
-              type="button"
-              tabIndex={expanded ? 0 : -1}
-              onClick={() => {
-                setDonateOpen(true);
-                setExpanded(false);
-              }}
-              aria-label={D.buttonLabel}
-              title={D.buttonLabel}
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-gradient-to-tr from-[#c28a2e] to-[#dfb058] text-white shadow-lg ring-2 ring-white/85 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c28a2e] dark:ring-black/30 sm:h-12 sm:w-12"
-            >
-              <CupSoda className="h-5 w-5 sm:h-5.5 sm:w-5.5" aria-hidden="true" />
-            </button>
-          </div>
-
           {/* Zalo */}
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-[var(--border)] bg-[var(--panel-body)]/95 px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap text-[var(--ink)] shadow-sm backdrop-blur-xs sm:text-[12px]">
@@ -138,7 +170,7 @@ export function FloatingContactBubbles() {
           aria-expanded={expanded}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--jade)] text-white shadow-lg ring-2 ring-white/85 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--jade)] dark:ring-black/30 sm:h-12 sm:w-12"
+          className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--jade)] text-white shadow-lg ring-2 ring-white/85 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--jade)] dark:ring-black/30 sm:h-12 sm:w-12"
         >
           {expanded ? (
             <ChevronUp className="h-5 w-5 rotate-180 transition-transform duration-200" aria-hidden="true" />
@@ -199,7 +231,18 @@ export function FloatingContactBubbles() {
             <p className="mt-2.5 text-[12px] text-[var(--muted)]">{D.scanHint}</p>
 
             <div className="mt-4 space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-left text-[13.5px]">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
+                <span className="shrink-0 text-[var(--muted)]">{D.bankLabel}</span>
+                <div className="text-right leading-snug">
+                  <p className="font-semibold text-[var(--ink)]">
+                    {siteConfig.donate.bankName}
+                  </p>
+                  <p className="text-[11.5px] whitespace-nowrap text-[var(--muted)]">
+                    {siteConfig.donate.bankFullName}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)]/70 pt-2">
                 <span className="text-[var(--muted)]">{D.accountHolder}</span>
                 <span className="font-semibold text-[var(--ink)]">
                   {siteConfig.donate.accountName}

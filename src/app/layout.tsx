@@ -65,9 +65,7 @@ export default function RootLayout({
           <AuthProvider>
             <Navbar />
             <main className="mx-auto w-full max-w-[1120px] min-w-0 flex-1 overflow-x-clip px-3 py-4 sm:px-8 sm:py-10">
-              <div className="content-frame w-full min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-10">
-                <PageTransition>{children}</PageTransition>
-              </div>
+              <PageTransition>{children}</PageTransition>
             </main>
             <Footer />
             <FloatingContactBubbles />

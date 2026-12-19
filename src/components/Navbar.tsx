@@ -34,7 +34,7 @@ export function Navbar() {
   const elementsActive = pathname.startsWith("/ngu-hanh");
 
   return (
-    <header className="sticky top-0 z-40 w-full overflow-x-clip border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-[68px] w-full max-w-[1120px] items-center justify-between gap-2 px-3.5 sm:h-[78px] sm:gap-6 sm:px-8">
         <Link
           href="/"

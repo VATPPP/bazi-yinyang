@@ -110,6 +110,8 @@ export const siteConfig = {
     messengerHref: "https://m.me/vuong.at.776685",
   },
   donate: {
+    bankName: "MB Bank",
+    bankFullName: "Ngân hàng TMCP Quân Đội",
     accountName: "VUONG AN TAN DAT",
     accountNumber: "0708763253",
     qrImage: "/images/donate-qr.png",

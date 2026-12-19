@@ -118,74 +118,68 @@ export function AboutView() {
 
   return (
     <div className="w-full min-w-0 space-y-10 overflow-x-clip sm:space-y-12">
-      {/* Borderless hero blending directly into the page canvas */}
-      <section className="relative pt-3 pb-1 text-center sm:pt-5">
+      {/* Expanded full-width hero banner with overlaid badge and CTAs */}
+      <section className="relative text-center">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-0 mx-auto h-72 max-w-3xl bg-[radial-gradient(ellipse_at_center,_rgba(43,107,132,0.09)_0%,_rgba(198,154,75,0.07)_42%,_transparent_74%)]"
-        />
+          style={{ animationDelay: "0ms" }}
+          className="animate-about-rise group relative flex min-h-[460px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#c69a4b]/35 bg-[#f7f0df] shadow-sm sm:min-h-[580px] sm:rounded-3xl lg:min-h-[650px]"
+        >
+          <Image
+            src="/images/founder-hero.jpg"
+            alt={A.founderAlt}
+            fill
+            priority
+            unoptimized
+            className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+          />
 
-        <div className="relative z-10">
           <div
-            style={{ animationDelay: "0ms" }}
-            className="animate-about-rise mx-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-4 py-1 text-[12.5px] font-semibold tracking-wide text-[var(--jade)] shadow-2xs"
-          >
-            <BaguaIcon className="h-4 w-4" />
-            <span>{A.heroBadge}</span>
-          </div>
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/15 via-black/5 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/45 via-black/18 to-transparent sm:h-40"
+          />
 
-          <div
-            style={{ animationDelay: "80ms" }}
-            className="animate-about-rise mx-auto mt-5 max-w-3xl"
-          >
-            <div className="group relative overflow-hidden rounded-3xl border border-[#c69a4b]/35 bg-[#f7f0df] shadow-sm">
-              <Image
-                src="/images/founder.jpg"
-                alt={A.founderAlt}
-                width={1400}
-                height={787}
-                priority
-                unoptimized
-                className="h-auto w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 via-black/10 to-transparent"
-              />
-              <div className="absolute bottom-2.5 left-2.5 w-fit max-w-[calc(100%-20px)] rounded-xl border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-3 py-1.5 text-left shadow-xs backdrop-blur-sm sm:bottom-4 sm:left-4 sm:px-4 sm:py-2">
-                <p className="font-serif text-[13px] leading-tight font-bold text-[var(--ink)] sm:text-[16px]">
-                  {A.founderName}
-                </p>
-                <p className="mt-0.5 text-[10px] leading-tight font-medium text-[var(--jade)] sm:text-[12.5px]">
-                  {A.founderRole}
-                </p>
+          <div className="relative z-10 flex flex-1 flex-col justify-between p-3.5 sm:p-6 lg:p-7">
+            <div className="flex justify-center">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--jade)]/35 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-4 py-1 text-[12.5px] font-semibold tracking-wide text-[var(--jade)] shadow-xs backdrop-blur-xs">
+                <BaguaIcon className="h-4 w-4" />
+                <span>{A.heroBadge}</span>
               </div>
             </div>
-          </div>
 
-          <div
-            style={{ animationDelay: "160ms" }}
-            className="animate-about-rise mt-7 flex flex-wrap items-center justify-center gap-3.5"
-          >
-            <Link
-              href="/lap-la-so"
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--jade)] px-6 py-3 text-[15px] font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95"
-            >
-              <span>{A.ctaChart}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/ngu-hanh"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-6 py-3 text-[15px] font-semibold text-[var(--ink)] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--jade)]/60"
-            >
-              <Compass className="h-4 w-4 text-[var(--jade)]" aria-hidden="true" />
-              <span>{A.ctaElements}</span>
-            </Link>
-          </div>
+            <div className="absolute top-[37%] left-[15%] w-fit max-w-[calc(42%-12px)] -translate-y-1/2 rounded-lg border border-[var(--jade)]/30 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-2.5 py-1 text-left shadow-xs backdrop-blur-xs sm:left-[22%] sm:rounded-xl sm:px-3.5 sm:py-1.5 lg:left-[30%]">
+              <p className="font-serif text-[12px] leading-tight font-bold text-[var(--ink)] sm:text-[15px]">
+                {A.founderName}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-tight font-medium text-[var(--jade)] sm:text-[12px]">
+                {A.founderRole}
+              </p>
+            </div>
 
-          <div style={{ animationDelay: "240ms" }} className="animate-about-rise">
-            <LotusDivider />
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <Link
+                href="/lap-la-so"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--jade)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 sm:px-6 sm:py-3 sm:text-[15px]"
+              >
+                <span>{A.ctaChart}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/ngu-hanh"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--jade)]/35 bg-[linear-gradient(135deg,var(--jade-soft)_0%,var(--panel-body)_100%)] px-5 py-2.5 text-[14px] font-semibold text-[var(--ink)] shadow-xs backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--jade)]/60 sm:px-6 sm:py-3 sm:text-[15px]"
+              >
+                <Compass className="h-4 w-4 text-[var(--jade)]" aria-hidden="true" />
+                <span>{A.ctaElements}</span>
+              </Link>
+            </div>
           </div>
+        </div>
+
+        <div style={{ animationDelay: "180ms" }} className="animate-about-rise">
+          <LotusDivider />
         </div>
       </section>
 
