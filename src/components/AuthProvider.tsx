@@ -19,7 +19,9 @@ interface AuthContextValue {
   loading: boolean;
   user: User | null;
   profile: ProfileRow | null;
+  isGuest: boolean;
   refreshProfile: () => Promise<void>;
+  signInAsGuest: () => Promise<User>;
   signOut: () => Promise<void>;
 }
 
@@ -91,6 +93,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await loadProfile(user.id);
   }, [configured, user, loadProfile]);
 
+  const signInAsGuest = useCallback(async () => {
+    if (!configured) {
+      throw new Error("Supabase is not configured");
+    }
+    const supabase = createSupabaseBrowserClient();
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error || !data.user) {
+      throw error ?? new Error("Anonymous sign-in failed");
+    }
+    setUser(data.user);
+    await loadProfile(data.user.id);
+    return data.user;
+  }, [configured, loadProfile]);
+
   const signOut = useCallback(async () => {
     if (!configured) return;
     const supabase = createSupabaseBrowserClient();
@@ -99,16 +115,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
   }, [configured]);
 
+  const isGuest = Boolean(user?.is_anonymous);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       configured,
       loading,
       user,
       profile,
+      isGuest,
       refreshProfile,
+      signInAsGuest,
       signOut,
     }),
-    [configured, loading, user, profile, refreshProfile, signOut],
+    [configured, loading, user, profile, isGuest, refreshProfile, signInAsGuest, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

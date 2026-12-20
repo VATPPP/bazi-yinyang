@@ -90,7 +90,16 @@ function subscribeNoop(): () => void {
 
 export function AccountView() {
   const { locale, t } = usePreferences();
-  const { configured, loading, user, profile, refreshProfile, signOut } = useAuth();
+  const {
+    configured,
+    loading,
+    user,
+    profile,
+    isGuest,
+    refreshProfile,
+    signInAsGuest,
+    signOut,
+  } = useAuth();
   const A = t.account;
 
   // Auth form state
@@ -237,6 +246,23 @@ export function AccountView() {
         tone: "error",
         text: err instanceof Error ? err.message : A.authCallbackError,
       });
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleGuestSignIn = async () => {
+    if (!configured || authSubmitting) return;
+    setAuthSubmitting(true);
+    setAuthMessage(null);
+    try {
+      await signInAsGuest();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
+      setAuthMessage({
+        tone: "error",
+        text: msg.includes("anonymous") ? A.guestDisabledError : A.authCallbackError,
+      });
+    } finally {
       setAuthSubmitting(false);
     }
   };
@@ -451,6 +477,15 @@ export function AccountView() {
           >
             {A.googleBtn}
           </button>
+
+          <button
+            type="button"
+            onClick={handleGuestSignIn}
+            disabled={authSubmitting}
+            className="w-full cursor-pointer rounded-xl border border-[var(--jade)]/35 bg-[var(--jade-soft)]/55 px-5 py-2.5 text-[14px] font-semibold text-[var(--jade)] transition-colors hover:bg-[var(--jade-soft)] disabled:opacity-60"
+          >
+            {A.guestBtn}
+          </button>
         </section>
       </div>
     );
@@ -472,7 +507,9 @@ export function AccountView() {
           <h1 className="font-serif text-3xl font-bold text-[var(--ink)]">
             {A.title}
           </h1>
-          <p className="text-[14.5px] text-[var(--muted)]">{user.email}</p>
+          <p className="text-[14.5px] text-[var(--muted)]">
+            {isGuest ? A.guestSubtitle : user.email}
+          </p>
         </div>
 
         <button

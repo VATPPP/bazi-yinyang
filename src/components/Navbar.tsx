@@ -14,17 +14,23 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [mobileElementsOpen, setMobileElementsOpen] = useState(false);
   const { locale, t, theme, toggleLocale, toggleTheme } = usePreferences();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, isGuest, signOut } = useAuth();
 
   const rawUserName =
     profile?.display_name?.trim() ||
     user?.email?.split("@")[0]?.trim() ||
     "";
-  const userInitial = (rawUserName || "U").charAt(0).toUpperCase();
-  const accountLabel = user
+  const userInitial = isGuest
     ? locale === "vi"
-      ? "Xin chào"
-      : "Hello"
+      ? "K"
+      : "G"
+    : (rawUserName || "U").charAt(0).toUpperCase();
+  const accountLabel = user
+    ? isGuest
+      ? t.account.guestLabel
+      : locale === "vi"
+        ? "Xin chào"
+        : "Hello"
     : t.nav.account;
   const avatarUrl = profile?.avatar_url || null;
 

@@ -41,6 +41,64 @@ const TOPIC_FILTERS: TopicFilter[] = ["all", "chart", "elements", "general"];
 const POST_TOPICS: ForumTopic[] = ["chart", "elements", "general"];
 const MAX_REPLIES_PER_POST = 2;
 
+const QUESTION_TEMPLATES: Record<
+  "vi" | "en",
+  Array<{ label: string; topic: ForumTopic; title: string; body: string }>
+> = {
+  vi: [
+    {
+      label: "Sự nghiệp & vận trình",
+      topic: "chart",
+      title: "Nhờ xem giúp định hướng công việc và vận trình sắp tới",
+      body: "Chào thầy, em muốn nhờ xem giúp:\n- Năm/tháng/ngày/giờ sinh (Dương lịch hoặc Âm lịch): \n- Giới tính: \n- Điều đang băn khoăn (công việc / đổi hướng / tài chính): ",
+    },
+    {
+      label: "Tình cảm & hôn nhân",
+      topic: "chart",
+      title: "Nhờ xem giúp đường tình cảm và thời điểm thuận lợi",
+      body: "Chào thầy, em muốn hỏi về chuyện tình cảm:\n- Ngày giờ sinh & giới tính: \n- Tình trạng hiện tại: \n- Câu hỏi cụ thể: ",
+    },
+    {
+      label: "Màu sắc & Ngũ hành hợp",
+      topic: "elements",
+      title: "Ngũ hành của em hợp màu sắc và hướng nào?",
+      body: "Chào thầy, em muốn hỏi về Ngũ hành hợp kị:\n- Ngày giờ sinh & giới tính: \n- Mục đích (chọn màu xe / trang phục / hướng làm việc): ",
+    },
+    {
+      label: "Hỏi kiến thức Bát Tự",
+      topic: "general",
+      title: "Giải thích giúp em khái niệm Đại Vận và Lưu Niên",
+      body: "Chào thầy, em mới tìm hiểu Bát Tự và đang thắc mắc cách kết hợp xem Đại Vận với Lưu Niên. Mong thầy giải thích ngắn gọn giúp em ạ.",
+    },
+  ],
+  en: [
+    {
+      label: "Career & luck cycle",
+      topic: "chart",
+      title: "Guidance on career direction and upcoming luck cycle",
+      body: "Hi, I would love brief guidance on:\n- Birth date & time (Solar or Lunar): \n- Gender: \n- Main question (career / transition / finance): ",
+    },
+    {
+      label: "Love & marriage",
+      topic: "chart",
+      title: "Insight on relationship timing and compatibility",
+      body: "Hi, I would like to ask about relationships:\n- Birth date, time & gender: \n- Current situation: \n- Specific question: ",
+    },
+    {
+      label: "Lucky colors & elements",
+      topic: "elements",
+      title: "Which Five Elements, colors, and directions suit me?",
+      body: "Hi, I am looking for favorable elements guidance:\n- Birth date, time & gender: \n- Purpose (car color / wardrobe / workspace direction): ",
+    },
+    {
+      label: "Bazi basics",
+      topic: "general",
+      title: "How do Luck Cycles and Annual Pillars work together?",
+      body: "Hi, I am new to Bazi and curious how to read a 10-year Luck Cycle together with the current Annual Pillar. A short explanation would help a lot!",
+    },
+  ],
+};
+
 function formatDateTime(iso: string, locale: "vi" | "en"): string {
   try {
     return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
@@ -119,7 +177,7 @@ function PostAuthorBadge({
 
 export function ForumView() {
   const { locale, t } = usePreferences();
-  const { configured, user, profile } = useAuth();
+  const { configured, user, profile, signInAsGuest } = useAuth();
   const F = t.forum;
   const isAdmin = profile?.role === "admin";
 
@@ -234,6 +292,9 @@ export function ForumView() {
 
     setComposerSubmitting(true);
     try {
+      if (!user) {
+        await signInAsGuest();
+      }
       const supabase = createSupabaseBrowserClient();
       await createForumPost(supabase, {
         topic: newTopic,
@@ -254,8 +315,11 @@ export function ForumView() {
       setNewBody("");
       setSelectedChartId("");
       setComposerOpen(false);
-    } catch {
-      setComposerError(F.actionError);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
+      setComposerError(
+        msg.includes("anonymous") ? F.guestDisabledError : F.actionError,
+      );
     } finally {
       setComposerSubmitting(false);
     }
@@ -442,36 +506,26 @@ export function ForumView() {
 
         {configured && (
           <div>
-            {user ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setComposerError(null);
-                  setComposerOpen((prev) => !prev);
-                }}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--jade)] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--jade-hover)]"
-              >
-                {composerOpen ? (
-                  <>
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    <span>{F.closeComposerBtn}</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>{F.newPostBtn}</span>
-                  </>
-                )}
-              </button>
-            ) : (
-              <Link
-                href="/tai-khoan?mode=signin"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--jade)] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--jade-hover)]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{F.signInToPost}</span>
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setComposerError(null);
+                setComposerOpen((prev) => !prev);
+              }}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--jade)] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--jade-hover)]"
+            >
+              {composerOpen ? (
+                <>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  <span>{F.closeComposerBtn}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>{F.newPostBtn}</span>
+                </>
+              )}
+            </button>
           </div>
         )}
       </header>
@@ -505,18 +559,41 @@ export function ForumView() {
       )}
 
       {/* New Question Composer */}
-      {composerOpen && user && (
+      {composerOpen && (
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
           <div className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5">
             <h2 className="font-serif text-[17px] font-bold text-[var(--ink)]">
               {F.composerTitle}
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-              {F.composerPrivacyNote}
+              {user ? F.composerPrivacyNote : F.guestHint}
             </p>
           </div>
 
           <form onSubmit={handleCreatePost} className="space-y-4 p-5">
+            <div className="space-y-2">
+              <p className="text-[12.5px] font-medium text-[var(--muted)]">
+                {F.templatesLabel}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {QUESTION_TEMPLATES[locale].map((tpl) => (
+                  <button
+                    key={tpl.label}
+                    type="button"
+                    onClick={() => {
+                      setComposerError(null);
+                      setNewTopic(tpl.topic);
+                      setNewTitle(tpl.title);
+                      setNewBody(tpl.body);
+                    }}
+                    className="cursor-pointer rounded-full border border-[var(--jade)]/30 bg-[var(--jade-soft)]/50 px-3 py-1 text-[12.5px] font-medium text-[var(--jade)] transition-colors hover:border-[var(--jade)]/60 hover:bg-[var(--jade-soft)]"
+                  >
+                    {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-end gap-4">
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-medium text-[var(--muted)]">
@@ -646,39 +723,41 @@ export function ForumView() {
                 className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]"
               >
                 <div className="space-y-3.5 p-5">
-                  {/* Meta row */}
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <PostAuthorBadge
-                        post={post}
-                        isAdmin={isAdmin}
-                        anonymousLabel={F.anonymousAuthor}
-                        youLabel={F.youTag}
-                        adminHintLabel={F.adminOnlyAuthorHint}
-                      />
-                      <p className="mt-1 pl-12 text-[12px] text-[var(--muted)]">
-                        {formatDateTime(post.created_at, locale)}
-                        {isEdited(post.created_at, post.updated_at) && (
-                          <span> · {F.editedTag}</span>
-                        )}
-                      </p>
-                    </div>
+                  {/* Meta row: full metadata for admin and post owner only */}
+                  {(isAdmin || post.is_owner) && (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <PostAuthorBadge
+                          post={post}
+                          isAdmin={isAdmin}
+                          anonymousLabel={F.anonymousAuthor}
+                          youLabel={F.youTag}
+                          adminHintLabel={F.adminOnlyAuthorHint}
+                        />
+                        <p className="mt-1 pl-12 text-[12px] text-[var(--muted)]">
+                          {formatDateTime(post.created_at, locale)}
+                          {isEdited(post.created_at, post.updated_at) && (
+                            <span> · {F.editedTag}</span>
+                          )}
+                        </p>
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
-                          hasReplies
-                            ? "bg-[var(--jade-soft)] text-[var(--jade)]"
-                            : "border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted)]"
-                        }`}
-                      >
-                        {hasReplies ? F.answeredStatus : F.waitingStatus}
-                      </span>
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-[12px] font-medium text-[var(--muted)]">
-                        {F.topics[post.topic]}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
+                            hasReplies
+                              ? "bg-[var(--jade-soft)] text-[var(--jade)]"
+                              : "border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted)]"
+                          }`}
+                        >
+                          {hasReplies ? F.answeredStatus : F.waitingStatus}
+                        </span>
+                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-[12px] font-medium text-[var(--muted)]">
+                          {F.topics[post.topic]}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Content or Edit Form */}
                   {isEditingThisPost ? (
@@ -726,7 +805,7 @@ export function ForumView() {
                       <h2 className="font-serif text-[19px] font-bold leading-snug text-[var(--ink)]">
                         {post.title}
                       </h2>
-                      {post.chart_summary && (
+                      {post.chart_summary && (isAdmin || post.is_owner) && (
                         <div className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)]">
                           {post.chart_summary}
                         </div>

@@ -51,7 +51,11 @@ export const messages = {
       },
       newPostBtn: "Đặt câu hỏi",
       closeComposerBtn: "Đóng",
-      signInToPost: "Đăng nhập để đặt câu hỏi",
+      guestHint:
+        "Không cần đăng nhập — hệ thống tự tạo phiên khách ẩn danh để bạn vẫn sửa/xóa được bài trên trình duyệt này.",
+      guestDisabledError:
+        "Chế độ khách chưa được bật trên Supabase. Vui lòng bật Anonymous Sign-Ins trong mục Authentication → Providers.",
+      templatesLabel: "Mẫu câu gợi ý (chạm để điền nhanh)",
       notConfigured:
         "Chưa cấu hình biến môi trường Supabase. Vui lòng kết nối Supabase để sử dụng diễn đàn.",
       loading: "Đang tải câu hỏi...",
@@ -183,6 +187,11 @@ export const messages = {
       submitting: "Đang xử lý...",
       orDivider: "hoặc",
       googleBtn: "Tiếp tục với Google",
+      guestBtn: "Tiếp tục với tư cách Khách",
+      guestLabel: "Khách",
+      guestSubtitle: "Phiên khách ẩn danh (không gắn email)",
+      guestDisabledError:
+        "Chế độ khách chưa được bật trên Supabase. Vui lòng bật Anonymous Sign-Ins trong Authentication → Providers.",
       signUpSuccess:
         "Tạo tài khoản thành công. Nếu Supabase bật xác nhận email, hãy kiểm tra hộp thư trước khi đăng nhập.",
       authCallbackError:
@@ -277,7 +286,11 @@ export const messages = {
       },
       newPostBtn: "Ask a question",
       closeComposerBtn: "Close",
-      signInToPost: "Sign in to ask a question",
+      guestHint:
+        "No account needed — a private guest session is created so you can edit or delete your post in this browser.",
+      guestDisabledError:
+        "Guest sign-in is not enabled on Supabase yet. Please enable Anonymous Sign-Ins under Authentication → Providers.",
+      templatesLabel: "Quick templates (tap to fill)",
       notConfigured:
         "Supabase environment variables are not configured yet. Connect Supabase to use the forum.",
       loading: "Loading questions...",
@@ -408,6 +421,11 @@ export const messages = {
       submitting: "Please wait...",
       orDivider: "or",
       googleBtn: "Continue with Google",
+      guestBtn: "Continue as Guest",
+      guestLabel: "Guest",
+      guestSubtitle: "Anonymous guest session (no email attached)",
+      guestDisabledError:
+        "Guest sign-in is not enabled on Supabase yet. Please enable Anonymous Sign-Ins under Authentication → Providers.",
       signUpSuccess:
         "Account created. If email confirmation is enabled on Supabase, please check your inbox before signing in.",
       authCallbackError:
