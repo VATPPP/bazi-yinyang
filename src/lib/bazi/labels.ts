@@ -136,7 +136,7 @@ export function getBaziLabels(locale: Locale) {
       ageSuffix: "t",
       warningsTitle: "Lưu ý ranh giới tính toán",
       watermarkFooter:
-        "Bát Tự Vương Giả · bazi-yinyang.vercel.app · Tham chiếu cổ thư kinh điển (Tử Bình Chân Thuyên · Trích Thiên Tủy · Tam Mệnh Thông Hội)",
+        "Bát Tự Vương Giả · battuvuonggia.com · Tham chiếu cổ thư kinh điển (Tử Bình Chân Thuyên · Trích Thiên Tủy · Tam Mệnh Thông Hội)",
     };
   }
 
@@ -195,6 +195,6 @@ export function getBaziLabels(locale: Locale) {
     ageSuffix: "y",
     warningsTitle: "Calculation boundary notes",
     watermarkFooter:
-      "Vuong Gia Bazi · bazi-yinyang.vercel.app · Grounded in Classical Bazi Canon (Ziping Zhenquan · Di Tian Sui · Sanming Tonghui)",
+      "Vuong Gia Bazi · battuvuonggia.com · Grounded in Classical Bazi Canon (Ziping Zhenquan · Di Tian Sui · Sanming Tonghui)",
   };
 }
