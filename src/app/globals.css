@@ -10,17 +10,19 @@
   --ink: #1f1e1b;
   --muted: #646058;
   --jade: #28594a;
+  --jade-hover: #1f473b;
+  --jade-fg: #ffffff;
   --jade-soft: #ddebe5;
   --cinnabar: #b24f3c;
   --shadow-card: 0 10px 30px -20px rgba(31, 30, 27, 0.14),
     0 1px 4px rgba(31, 30, 27, 0.04);
 
   /* Five Elements palette (light) */
-  --el-kim: #a47e2c;
+  --el-kim: #c89412;
   --el-moc: #2f6e4e;
   --el-thuy: #2b5d7d;
   --el-hoa: #b5483a;
-  --el-tho: #8a643e;
+  --el-tho: #6b4423;
 }
 
 [data-theme="dark"] {
@@ -33,13 +35,15 @@
   --ink: #f3efe7;
   --muted: #bab5ab;
   --jade: #7ec4ab;
+  --jade-hover: #6ab59b;
+  --jade-fg: #12211c;
   --jade-soft: #223b32;
   --cinnabar: #e48c78;
   --shadow-card: 0 18px 42px -18px rgba(0, 0, 0, 0.5),
     0 1px 0 rgba(255, 255, 255, 0.04) inset;
 
   /* Five Elements palette (dark) */
-  --el-kim: #e0bd6d;
+  --el-kim: #f1f5f9;
   --el-moc: #74c79a;
   --el-thuy: #80bae0;
   --el-hoa: #e8897a;
@@ -150,6 +154,17 @@ body {
   }
 }
 
+@keyframes pillarDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-luck-panel {
   animation: luckPanelIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -170,12 +185,17 @@ body {
   animation: softFloat 3.2s ease-in-out infinite;
 }
 
+.animate-pillar-drop {
+  animation: pillarDrop 600ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-luck-panel,
   .animate-about-rise,
   .animate-page-enter,
   .animate-modal-in,
-  .animate-soft-float {
+  .animate-soft-float,
+  .animate-pillar-drop {
     animation: none;
   }
 }

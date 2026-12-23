@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createSavedChart } from "@/lib/supabase/saved-charts";
+import type { ElementKey } from "@/lib/elements-data";
 import {
   BRANCHES,
   SHEN_SHA_META,
@@ -21,8 +22,6 @@ import type { PillarPosition } from "@/lib/bazi/constants";
 import {
   ELEMENT_COLOR_VAR,
   ELEMENT_SHORT_NAME,
-  PILLAR_LABELS,
-  PILLAR_SHORT_LABELS,
   TEN_GOD_MINI,
   WARNING_MESSAGES,
   getBaziLabels,
@@ -56,6 +55,12 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
   const [saveStatus, setSaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+  const [activeElement, setActiveElement] = useState<ElementKey | null>(null);
+
+  const elDimClass = (el: ElementKey) =>
+    activeElement && activeElement !== el
+      ? "opacity-20 transition-opacity duration-200"
+      : "opacity-100 transition-opacity duration-200";
 
   const solarStr = `${pad2(chart.solarDate.day)}/${pad2(chart.solarDate.month)}/${chart.solarDate.year}`;
   const lunarStr = `${pad2(chart.lunarDate.day)}/${pad2(chart.lunarDate.month)}${
@@ -78,6 +83,52 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
     { key: "day", data: chart.pillars.day },
     { key: "hour", data: chart.pillars.hour },
   ];
+
+  const elementLegendItems = (["metal", "wood", "water", "fire", "earth"] as const).map(
+    (el) => {
+      const isSelected = activeElement === el;
+      return (
+        <button
+          key={el}
+          type="button"
+          onClick={() => setActiveElement((prev) => (prev === el ? null : el))}
+          onMouseEnter={() => setActiveElement(el)}
+          onMouseLeave={() => setActiveElement(null)}
+          aria-pressed={isSelected}
+          title={ELEMENT_SHORT_NAME[el][locale]}
+          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold transition-all duration-150 sm:text-[12px] ${
+            isSelected
+              ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--border)]"
+              : activeElement
+                ? "text-[var(--muted)] opacity-45"
+                : "text-[var(--ink)] hover:bg-[var(--panel-body)]/70"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ring-1 ring-black/15 transition-transform duration-150 dark:ring-white/25 sm:h-2.5 sm:w-2.5 ${
+              isSelected ? "scale-125" : ""
+            }`}
+            style={{ backgroundColor: ELEMENT_COLOR_VAR[el] }}
+          />
+          <span>{ELEMENT_SHORT_NAME[el][locale]}</span>
+        </button>
+      );
+    },
+  );
+
+  const getPillarHeaderValue = (pos: PillarPosition): string => {
+    if (pos === "year") return String(chart.solarDate.year);
+    if (pos === "month") return pad2(chart.solarDate.month);
+    if (pos === "day") return pad2(chart.solarDate.day);
+    if (chart.timeMode === "exact" && chart.hour !== null && chart.minute !== null) {
+      return `${pad2(chart.hour)}:${pad2(chart.minute)}`;
+    }
+    if (chart.timeMode === "shichen" && chart.shichenIndex !== null) {
+      return BRANCHES[chart.shichenIndex].name[locale];
+    }
+    return "—";
+  };
 
   const getPillarStars = (pos: PillarPosition) =>
     chart.shenSha
@@ -265,15 +316,18 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
           {/* Chart Metadata Header */}
           <div className="space-y-1 border-b border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-2 text-[10.5px] sm:space-y-2 sm:px-6 sm:py-3.5 sm:text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-1.5 sm:pb-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="font-serif text-[13px] font-bold text-[var(--ink)] sm:text-[16px]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+                <span className="font-serif text-[13px] font-bold text-[var(--ink)] sm:text-[17px]">
                   {chart.name ? chart.name : L.chartTitle}
                 </span>
-                <span className="rounded-full bg-[var(--jade-soft)] px-2 py-0 text-[10px] font-semibold text-[var(--jade)] sm:px-2.5 sm:py-0.5 sm:text-[11.5px]">
+                <span className="rounded-full bg-[var(--jade-soft)] px-2 py-0 text-[10px] font-semibold text-[var(--jade)] sm:px-2.5 sm:py-0.5 sm:text-[12px]">
                   {chart.polarityLabel[locale]}
                 </span>
+                <div className="hidden flex-wrap items-center gap-x-3.5 gap-y-0.5 border-l border-[var(--border)]/80 pl-3 sm:flex">
+                  {elementLegendItems}
+                </div>
               </div>
-              <span className="text-[10.5px] font-medium text-[var(--muted)] sm:text-[12px]">
+              <span className="text-[10.5px] font-medium text-[var(--muted)] sm:text-[12.5px]">
                 {locale === "vi" ? "Bát Tự Vương Giả" : "Vuong Gia Bazi"}
               </span>
             </div>
@@ -296,13 +350,17 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               <div className="flex items-center gap-1 text-[var(--muted)] sm:gap-1.5">
                 <span>{L.dayMasterLabel}:</span>
                 <strong
-                  className="font-semibold"
+                  className={`font-semibold ${elDimClass(chart.dayMaster.element)}`}
                   style={{ color: ELEMENT_COLOR_VAR[chart.dayMaster.element] }}
                 >
                   {STEMS[chart.dayMaster.stemIndex].name[locale]} (
                   {ELEMENT_SHORT_NAME[chart.dayMaster.element][locale]})
                 </strong>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-[var(--border)]/60 pt-1 sm:hidden">
+              {elementLegendItems}
             </div>
           </div>
 
@@ -316,45 +374,40 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               <col />
             </colgroup>
             <thead>
-              <tr className="divide-x divide-[var(--border)] border-b border-[var(--border)] text-[10px] font-semibold text-[var(--muted)] sm:text-[13px]">
-                <th className="bg-[var(--surface-muted)]/60 px-1 py-1 text-center font-semibold sm:px-3 sm:py-3">
+              <tr className="divide-x divide-[var(--border)] border-b border-[var(--border)] text-[11px] font-bold text-[var(--ink)] sm:text-[16px]">
+                <th className="bg-[var(--surface-muted)]/60 px-1 py-1.5 text-center text-[9.5px] font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[14px]">
                   {locale === "vi" ? "Tứ Trụ" : "Pillars"}
                 </th>
                 {pillarsOrdered.map(({ key }) => (
                   <th
                     key={key}
-                    className={`px-1 py-1 font-semibold sm:px-3 sm:py-3 ${
+                    className={`px-1 py-1.5 tabular-nums font-bold sm:px-3 sm:py-3 ${
                       key === "day"
                         ? "bg-[var(--jade-soft)]/55 text-[var(--jade)]"
                         : ""
                     }`}
                   >
-                    <span className="sm:hidden">
-                      {PILLAR_SHORT_LABELS[key][locale]}
-                    </span>
-                    <span className="hidden sm:inline">
-                      {PILLAR_LABELS[key][locale]}
-                    </span>
+                    {getPillarHeaderValue(key)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)] text-[10px] sm:text-[14px]">
+            <tbody className="divide-y divide-[var(--border)] text-[10.5px] sm:text-[15px]">
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[14px]">
                   {L.rowTenGod}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => (
                   <td
                     key={key}
-                    className={`px-1 py-1 leading-tight font-semibold sm:px-3 sm:py-3 ${
+                    className={`px-1 py-1.5 leading-tight font-semibold sm:px-3 sm:py-3 ${
                       key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                     }`}
                   >
                     {!data ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : data.tenGod === "self" ? (
-                      <span className="inline-block rounded-full bg-[var(--jade-soft)] px-1.5 py-0 text-[9.5px] font-semibold text-[var(--jade)] sm:px-2.5 sm:py-0.5 sm:text-[12px]">
+                      <span className="inline-block rounded-full bg-[var(--jade-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--jade)] sm:px-3 sm:py-0.5 sm:text-[13px]">
                         {L.dayMasterBadge}
                       </span>
                     ) : (
@@ -367,15 +420,15 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               </tr>
 
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-[14px]">
                   {L.rowStem}
                 </td>
-                {pillarsOrdered.map(({ key, data }) => {
+                {pillarsOrdered.map(({ key, data }, colIdx) => {
                   if (!data) {
                     return (
                       <td
                         key={key}
-                        className="px-1 py-1 font-serif text-base font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-xl"
+                        className="px-1 py-1.5 font-serif text-lg font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-2xl"
                       >
                         ?
                       </td>
@@ -390,8 +443,13 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                       }`}
                     >
                       <div
-                        className="font-serif text-[19px] leading-tight font-bold sm:text-[30px]"
-                        style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
+                        style={{
+                          color: ELEMENT_COLOR_VAR[stem.element],
+                          animationDelay: `${colIdx * 95}ms`,
+                        }}
+                        className={`animate-pillar-drop font-serif text-[22px] leading-tight font-bold sm:text-[38px] ${elDimClass(
+                          stem.element,
+                        )}`}
                       >
                         {stem.name[locale]}
                       </div>
@@ -401,15 +459,15 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
               </tr>
 
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-[14px]">
                   {L.rowBranch}
                 </td>
-                {pillarsOrdered.map(({ key, data }) => {
+                {pillarsOrdered.map(({ key, data }, colIdx) => {
                   if (!data) {
                     return (
                       <td
                         key={key}
-                        className="px-1 py-1 font-serif text-base font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-xl"
+                        className="px-1 py-1.5 font-serif text-lg font-bold text-[var(--muted)] sm:px-3 sm:py-4 sm:text-2xl"
                       >
                         ?
                       </td>
@@ -424,8 +482,13 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                       }`}
                     >
                       <div
-                        className="font-serif text-[19px] leading-tight font-bold sm:text-[30px]"
-                        style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
+                        style={{
+                          color: ELEMENT_COLOR_VAR[branch.element],
+                          animationDelay: `${colIdx * 95 + 60}ms`,
+                        }}
+                        className={`animate-pillar-drop font-serif text-[22px] leading-tight font-bold sm:text-[38px] ${elDimClass(
+                          branch.element,
+                        )}`}
                       >
                         {branch.name[locale]}
                       </div>
@@ -436,25 +499,26 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
 
               {/* Compact Hidden Stems */}
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[14px]">
                   {L.rowHidden}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => (
                   <td
                     key={key}
-                    className={`px-1 py-1 sm:px-3 sm:py-3 ${
+                    className={`px-1 py-1.5 sm:px-3 sm:py-3 ${
                       key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                     }`}
                   >
                     {!data ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : (
-                      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0 text-[10px] font-semibold sm:gap-x-3 sm:gap-y-0.5 sm:text-[13.5px]">
+                      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0 text-[10.5px] font-semibold sm:gap-x-3.5 sm:gap-y-0.5 sm:text-[15px]">
                         {data.hiddenStems.map((hs) => {
                           const stem = STEMS[hs.stemIndex];
                           return (
                             <span
                               key={`${hs.stemIndex}-${hs.tier}`}
+                              className={elDimClass(stem.element)}
                               style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
                             >
                               {stem.name[locale]}
@@ -469,20 +533,20 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
 
               {/* Sub Stars matching hidden stems */}
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-2.5 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3 sm:text-[14px]">
                   {L.rowSubStars}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => (
                   <td
                     key={key}
-                    className={`px-1 py-1 sm:px-3 sm:py-2.5 ${
+                    className={`px-1 py-1.5 sm:px-3 sm:py-3 ${
                       key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                     }`}
                   >
                     {!data ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : (
-                      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0 text-[8.5px] leading-tight font-semibold text-[var(--ink)] sm:gap-x-3 sm:gap-y-0.5 sm:text-[12.5px]">
+                      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0 text-[9.5px] leading-tight font-semibold text-[var(--ink)] sm:gap-x-3.5 sm:gap-y-0.5 sm:text-[14px]">
                         {data.hiddenStems.map((hs) => (
                           <span key={`${hs.stemIndex}-${hs.tier}`}>
                             {TEN_GOD_MINI[hs.tenGod][locale]}
@@ -496,7 +560,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
 
               {/* Balanced centered Shen Sha grid */}
               <tr className="divide-x divide-[var(--border)]">
-                <td className="bg-[var(--surface-muted)]/45 px-1 py-1 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3.5 sm:text-[13px]">
+                <td className="bg-[var(--surface-muted)]/45 px-1 py-1.5 text-center text-[9.5px] leading-tight font-semibold text-[var(--muted)] sm:px-3 sm:py-3.5 sm:text-[14px]">
                   {L.rowShenSha}
                 </td>
                 {pillarsOrdered.map(({ key, data }) => {
@@ -507,7 +571,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                   return (
                     <td
                       key={key}
-                      className={`px-1 py-1 align-middle sm:px-2.5 sm:py-3.5 ${
+                      className={`px-0.5 py-1.5 align-middle sm:px-2.5 sm:py-3.5 ${
                         key === "day" ? "bg-[var(--jade-soft)]/25" : ""
                       }`}
                     >
@@ -515,9 +579,9 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                         <span className="text-[var(--muted)]">—</span>
                       ) : (
                         <div
-                          className={`grid gap-y-0 text-center text-[8.5px] leading-[1.25] font-medium sm:gap-y-0.5 sm:text-[12.5px] sm:leading-snug ${
+                          className={`grid gap-y-0.5 text-center text-[8.5px] leading-[1.2] font-medium sm:gap-y-1 sm:text-[13.5px] sm:leading-snug ${
                             isTwoCol
-                              ? "grid-cols-2 gap-x-1 sm:gap-x-2"
+                              ? "grid-cols-2 gap-x-0.5 sm:gap-x-2"
                               : "grid-cols-1"
                           }`}
                         >
@@ -547,13 +611,13 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
           </table>
         </section>
 
-        {/* Luck Cycles & Annual Pillars (full 4x2 grid matching classical sheet) */}
+        {/* Luck Cycles & Annual Pillars (full 4x2 desktop, 2x4 mobile) */}
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-body)]">
           <div className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1.5 sm:px-6 sm:py-3">
             <h3 className="font-serif text-[13.5px] font-bold text-[var(--ink)] sm:text-[18px]">
               {L.luckSectionTitle}
             </h3>
-            <p className="text-[10px] leading-tight text-[var(--muted)] sm:text-[13px] sm:leading-snug">
+            <p className="text-[10.5px] leading-tight text-[var(--muted)] sm:text-[13.5px] sm:leading-snug">
               <span className="hidden sm:inline">
                 {L.qiyunFactor} ={" "}
                 <span className="tabular-nums font-medium text-[var(--ink)]">
@@ -573,9 +637,17 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                 {chart.luckCycles.forward ? L.forward : L.reverse}
               </strong>
             </p>
+            <p
+              data-export-hide="true"
+              className="mt-0.5 text-[9.5px] italic text-[var(--muted)]/85 sm:hidden"
+            >
+              {locale === "vi"
+                ? "Mẹo: Xoay ngang màn hình hoặc bấm Tải Lá Số để xem chữ to rõ hơn."
+                : "Tip: Rotate screen or tap Download Chart for a larger view."}
+            </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 p-1 sm:gap-2.5 sm:p-4">
+          <div className="grid grid-cols-4 gap-[3px] p-1 sm:gap-2 sm:p-2.5 lg:gap-2.5 lg:p-4">
             {mainLuckSteps.map((step, idx) => {
               const stem = STEMS[step.stemIndex];
               const branch = BRANCHES[step.branchIndex];
@@ -590,8 +662,8 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                       : "border-[var(--border)]"
                   }`}
                 >
-                  <div className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-1 leading-tight sm:px-3 sm:py-2">
-                    <div className="flex items-baseline justify-between gap-1 tabular-nums text-[7.5px] font-bold tracking-[-0.02em] text-[var(--ink)] min-[390px]:text-[8px] sm:text-[12.5px] sm:tracking-normal">
+                  <div className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-[clamp(3px,1vw,12px)] py-[clamp(4px,0.7vw,8px)] leading-tight">
+                    <div className="flex items-baseline justify-between gap-0.5 tabular-nums text-[clamp(7px,1.95vw,11.5px)] font-bold tracking-[-0.03em] text-[var(--ink)] sm:gap-1 sm:tracking-normal lg:text-[13px]">
                       <span>
                         {pad2(chart.luckCycles.startMonth)}/{step.startYear}
                       </span>
@@ -600,22 +672,28 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                         {L.ageSuffix}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-baseline justify-between gap-1 truncate font-serif text-[8px] leading-tight font-bold tracking-[-0.015em] min-[390px]:text-[8.5px] sm:text-[13.5px] sm:tracking-normal">
-                      <span className="truncate">
-                        <span style={{ color: ELEMENT_COLOR_VAR[stem.element] }}>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-0.5 text-[clamp(7px,1.95vw,11.5px)] leading-tight font-semibold tracking-[-0.03em] sm:gap-1 sm:font-serif sm:font-bold sm:tracking-normal lg:text-[14px]">
+                      <span className="whitespace-nowrap">
+                        <span
+                          className={elDimClass(stem.element)}
+                          style={{ color: ELEMENT_COLOR_VAR[stem.element] }}
+                        >
                           {stem.name[locale]}
                         </span>{" "}
-                        <span style={{ color: ELEMENT_COLOR_VAR[branch.element] }}>
+                        <span
+                          className={elDimClass(branch.element)}
+                          style={{ color: ELEMENT_COLOR_VAR[branch.element] }}
+                        >
                           {branch.name[locale]}
                         </span>
                       </span>
-                      <span className="shrink-0 font-sans text-[7.2px] font-semibold text-[var(--muted)] sm:text-[12px]">
+                      <span className="shrink-0 font-sans text-[clamp(6.3px,1.7vw,10.5px)] font-semibold text-[var(--muted)] lg:text-[12.5px]">
                         {TEN_GOD_MINI[step.tenGod][locale]}
                       </span>
                     </div>
                   </div>
 
-                  <ul className="py-0.5 sm:py-1.5">
+                  <ul className="py-0.5 sm:py-1 lg:py-1.5">
                     {step.annualPillars.map((ap) => {
                       const apStem = STEMS[ap.stemIndex];
                       const apBranch = BRANCHES[ap.branchIndex];
@@ -624,7 +702,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                       return (
                         <li
                           key={ap.year}
-                          className={`relative flex items-baseline justify-between gap-1 px-1.5 py-[2px] leading-[1.25] sm:px-3 sm:py-1 ${
+                          className={`relative flex items-baseline justify-between gap-0.5 px-[clamp(3px,1vw,12px)] py-[clamp(2px,0.55vw,6px)] leading-[1.26] sm:gap-1 ${
                             isCurrentYear
                               ? "bg-[var(--jade-soft)] font-bold"
                               : ""
@@ -637,7 +715,7 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                             />
                           )}
                           <span
-                            className={`shrink-0 tabular-nums text-[7.5px] tracking-[-0.02em] min-[390px]:text-[8.2px] sm:text-[12.5px] sm:tracking-normal ${
+                            className={`shrink-0 tabular-nums text-[clamp(6.8px,1.88vw,11px)] tracking-[-0.04em] sm:tracking-normal lg:text-[13px] ${
                               isCurrentYear
                                 ? "font-bold text-[var(--jade)]"
                                 : "font-medium text-[var(--muted)]"
@@ -645,13 +723,15 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
                           >
                             {ap.year}
                           </span>
-                          <span className="truncate font-serif text-[8.2px] font-bold tracking-[-0.02em] min-[390px]:text-[9px] sm:text-[13.5px] sm:tracking-normal">
+                          <span className="whitespace-nowrap text-[clamp(7px,1.95vw,11.5px)] font-semibold tracking-[-0.03em] sm:font-serif sm:font-bold sm:tracking-normal lg:text-[14.5px]">
                             <span
+                              className={elDimClass(apStem.element)}
                               style={{ color: ELEMENT_COLOR_VAR[apStem.element] }}
                             >
                               {apStem.name[locale]}
                             </span>{" "}
                             <span
+                              className={elDimClass(apBranch.element)}
                               style={{ color: ELEMENT_COLOR_VAR[apBranch.element] }}
                             >
                               {apBranch.name[locale]}
@@ -667,9 +747,9 @@ export function BaziChartResultView({ chart, input }: BaziChartResultViewProps) 
           </div>
         </section>
 
-      <p className="text-center text-[9.5px] leading-tight text-[var(--muted)] sm:text-[12px]">
-        {L.watermarkFooter}
-      </p>
+        <p className="text-center text-[9.5px] leading-tight text-[var(--muted)] sm:text-[12px]">
+          {L.watermarkFooter}
+        </p>
       </div>
     </div>
   );

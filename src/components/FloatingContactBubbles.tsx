@@ -52,11 +52,13 @@ export function FloatingContactBubbles() {
 
   return (
     <>
-      {/* Standalone collapsible donate pill (above chat bubble on mobile, top-right on desktop) */}
+      {/* Standalone collapsible donate pill positioned above the chat bubble */}
       <div
         data-export-hide="true"
-        className={`fixed right-0 z-[45] flex items-center transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] sm:top-[88px] sm:bottom-auto ${
-          expanded ? "bottom-[182px]" : "bottom-[72px]"
+        className={`fixed right-0 z-[45] flex items-center transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          expanded
+            ? "bottom-[182px] sm:bottom-[204px]"
+            : "bottom-[72px] sm:bottom-[86px]"
         }`}
       >
         {teaCollapsed ? (
@@ -170,7 +172,7 @@ export function FloatingContactBubbles() {
           aria-expanded={expanded}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--jade)] text-white shadow-lg ring-2 ring-white/85 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--jade)] dark:ring-black/30 sm:h-12 sm:w-12"
+          className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--jade)] text-[var(--jade-fg)] shadow-lg ring-2 ring-white/85 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--jade)] dark:ring-black/30 sm:h-12 sm:w-12"
         >
           {expanded ? (
             <ChevronUp className="h-5 w-5 rotate-180 transition-transform duration-200" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import type { ElementKey } from "@/lib/elements-data";
-import type { PillarPosition, TenGodId } from "./constants";
+import type { TenGodId } from "./constants";
 import type { WarningCode } from "./engine";
 import type { Locale } from "@/lib/i18n";
 
@@ -17,20 +17,6 @@ export const ELEMENT_SHORT_NAME: Record<ElementKey, { vi: string; en: string }> 
   earth: { vi: "Thổ", en: "Earth" },
   metal: { vi: "Kim", en: "Metal" },
   water: { vi: "Thủy", en: "Water" },
-};
-
-export const PILLAR_LABELS: Record<PillarPosition, { vi: string; en: string }> = {
-  year: { vi: "Trụ Năm", en: "Year Pillar" },
-  month: { vi: "Trụ Tháng", en: "Month Pillar" },
-  day: { vi: "Trụ Ngày", en: "Day Pillar" },
-  hour: { vi: "Trụ Giờ", en: "Hour Pillar" },
-};
-
-export const PILLAR_SHORT_LABELS: Record<PillarPosition, { vi: string; en: string }> = {
-  year: { vi: "Năm", en: "Year" },
-  month: { vi: "Tháng", en: "Month" },
-  day: { vi: "Ngày", en: "Day" },
-  hour: { vi: "Giờ", en: "Hour" },
 };
 
 // Compact Ten God labels for mobile cards and rows.

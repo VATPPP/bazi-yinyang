@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { BaziForm } from "@/components/bazi/BaziForm";
@@ -28,10 +28,18 @@ const DEFAULT_INPUT: BaziInput = {
 export function HomeView() {
   const { t } = usePreferences();
   const [input, setInput] = useState<BaziInput | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const [formSeed, setFormSeed] = useState<{ key: string; value: BaziInput }>({
     key: "default",
     value: DEFAULT_INPUT,
   });
+
+  const handleCalculate = (next: BaziInput) => {
+    setInput(next);
+    window.setTimeout(() => {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
 
   // Load a saved chart when navigated from /tai-khoan with ?chart=<id>.
   useEffect(() => {
@@ -80,7 +88,7 @@ export function HomeView() {
         <div className="flex flex-wrap items-center gap-3.5 pt-1">
           <Link
             href="/ngu-hanh"
-            className="rounded-lg bg-[var(--jade)] px-6 py-3 text-[16px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="rounded-lg bg-[var(--jade)] px-6 py-3 text-[16px] font-semibold text-[var(--jade-fg)] transition-opacity hover:opacity-90"
           >
             {t.home.primaryCta}
           </Link>
@@ -100,12 +108,12 @@ export function HomeView() {
         <BaziForm
           key={formSeed.key}
           initialValue={formSeed.value}
-          onCalculate={setInput}
+          onCalculate={handleCalculate}
         />
       </div>
 
       {chart && input && (
-        <div className="animate-page-enter">
+        <div ref={resultRef} className="scroll-mt-24 animate-page-enter">
           <BaziChartResultView key={chartKey} chart={chart} input={input} />
         </div>
       )}

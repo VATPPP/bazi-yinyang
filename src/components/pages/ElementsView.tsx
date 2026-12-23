@@ -137,7 +137,7 @@ export function ElementsView() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelected(key)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-all ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-all ${
                   active
                     ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-xs"
                     : "text-[var(--muted)] hover:text-[var(--ink)]"

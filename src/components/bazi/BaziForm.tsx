@@ -229,7 +229,7 @@ export function BaziForm({ initialValue, onCalculate }: BaziFormProps) {
                     key={g}
                     type="button"
                     onClick={() => setGender(g)}
-                    className={`rounded-lg px-4 py-2 text-[14px] font-semibold transition-all ${
+                    className={`cursor-pointer rounded-lg px-4 py-2 text-[14px] font-semibold transition-all ${
                       active
                         ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--muted)] hover:text-[var(--ink)]"
@@ -254,7 +254,7 @@ export function BaziForm({ initialValue, onCalculate }: BaziFormProps) {
                     key={c}
                     type="button"
                     onClick={() => handleCalendarChange(c)}
-                    className={`rounded-lg px-4 py-2 text-[14px] font-semibold transition-all ${
+                    className={`cursor-pointer rounded-lg px-4 py-2 text-[14px] font-semibold transition-all ${
                       active
                         ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--muted)] hover:text-[var(--ink)]"
@@ -285,6 +285,11 @@ export function BaziForm({ initialValue, onCalculate }: BaziFormProps) {
               onChange={handleMonthChange}
               options={monthOptions}
               ariaLabel={L.monthPrefix}
+              selectClassName={
+                calendarType === "lunar" && effectiveIsLeap
+                  ? "w-[172px]"
+                  : "w-[126px]"
+              }
             />
             <Select
               value={String(year)}
@@ -315,7 +320,7 @@ export function BaziForm({ initialValue, onCalculate }: BaziFormProps) {
                     key={mode}
                     type="button"
                     onClick={() => setTimeMode(mode)}
-                    className={`rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all ${
+                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all ${
                       active
                         ? "bg-[var(--panel-body)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--muted)] hover:text-[var(--ink)]"

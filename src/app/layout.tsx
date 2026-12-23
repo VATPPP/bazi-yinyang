@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | Bát Tự Vương Giả",
   },
   description:
-    "Bazi chart generator and Five Elements reference grounded in classical Ziping treatises.",
+    "Công cụ lập lá số Bát Tự và tra cứu Ngũ hành dựa trên hệ thống cổ thư Tử Bình kinh điển.",
 };
 
 // Apply saved theme and locale before hydration to avoid flash

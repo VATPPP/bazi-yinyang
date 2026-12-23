@@ -122,7 +122,7 @@ export function AboutView() {
       <section className="relative text-center">
         <div
           style={{ animationDelay: "0ms" }}
-          className="animate-about-rise group relative flex min-h-[460px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#c69a4b]/35 bg-[#f7f0df] shadow-sm sm:min-h-[580px] sm:rounded-3xl lg:min-h-[650px]"
+          className="animate-about-rise relative flex min-h-[460px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#c69a4b]/35 bg-[#f7f0df] shadow-sm sm:min-h-[580px] sm:rounded-3xl lg:min-h-[650px]"
         >
           <Image
             src="/images/founder-hero.jpg"
@@ -130,7 +130,7 @@ export function AboutView() {
             fill
             priority
             unoptimized
-            className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+            className="object-cover object-top"
           />
 
           <div
@@ -162,7 +162,7 @@ export function AboutView() {
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
               <Link
                 href="/lap-la-so"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--jade)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 sm:px-6 sm:py-3 sm:text-[15px]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--jade)] px-5 py-2.5 text-[14px] font-semibold text-[var(--jade-fg)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--jade-hover)] sm:px-6 sm:py-3 sm:text-[15px]"
               >
                 <span>{A.ctaChart}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

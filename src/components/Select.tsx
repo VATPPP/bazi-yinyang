@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ChevronDown } from "lucide-react";
 
 export interface SelectOption {
@@ -12,8 +13,11 @@ interface SelectProps {
   onChange: (value: string) => void;
   options: SelectOption[];
   ariaLabel?: string;
+  id?: string;
+  name?: string;
   dotColor?: string;
   className?: string;
+  selectClassName?: string;
 }
 
 export function Select({
@@ -21,9 +25,16 @@ export function Select({
   onChange,
   options,
   ariaLabel,
+  id,
+  name,
   dotColor,
   className = "",
+  selectClassName = "",
 }: SelectProps) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const fieldName = name ?? fieldId;
+
   return (
     <div className={`relative inline-flex w-fit items-center ${className}`}>
       {dotColor && (
@@ -34,12 +45,14 @@ export function Select({
         />
       )}
       <select
+        id={fieldId}
+        name={fieldName}
         value={value}
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.value)}
         className={`cursor-pointer appearance-none rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 pr-9 text-[15px] font-semibold text-[var(--ink)] shadow-xs transition-colors outline-none hover:border-[var(--jade)]/60 focus:border-[var(--jade)] focus:ring-2 focus:ring-[var(--jade)]/15 ${
           dotColor ? "pl-8" : "pl-4"
-        }`}
+        } ${selectClassName}`}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

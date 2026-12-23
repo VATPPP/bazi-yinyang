@@ -963,13 +963,13 @@ export function calculateBaziChart(input: BaziInput): BaziChartResult {
   const diffDays = Math.abs(targetJieMs - birthUtcMs) / DAY_MS;
   const { years: startAgeYears, months: startAgeMonths } = qiyunFromDays(diffDays);
 
-  // Compute start year and month in nominal age (birth year = age 1).
+  // Compute start year and month from elapsed years/months after birth.
   const rawStartMonth = solarDate.month + startAgeMonths;
   const monthCarry = rawStartMonth > 12 ? 1 : 0;
   const startMonth = rawStartMonth > 12 ? rawStartMonth - 12 : rawStartMonth;
   const firstLuckYear = Math.max(
     solarDate.year,
-    solarDate.year + startAgeYears - 1 + monthCarry,
+    solarDate.year + startAgeYears + monthCarry,
   );
   const firstLuckAge = firstLuckYear - solarDate.year + 1;
 

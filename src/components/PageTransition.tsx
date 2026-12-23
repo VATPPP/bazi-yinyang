@@ -17,7 +17,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     <div
       key={pathname}
-      className="animate-page-enter content-frame w-full min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-10 overflow-x-clip"
+      className="animate-page-enter content-frame w-full min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-6 lg:p-10 overflow-x-clip"
     >
       {children}
     </div>

@@ -40,7 +40,7 @@ export function Navbar() {
   const elementsActive = pathname.startsWith("/ngu-hanh");
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-[48] w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-[68px] w-full max-w-[1120px] items-center justify-between gap-2 px-3.5 sm:h-[78px] sm:gap-6 sm:px-8">
         <Link
           href="/"
@@ -151,7 +151,7 @@ export function Navbar() {
                 }`}
               >
                 <span>{accountLabel}</span>
-                {user && (
+                {user ? (
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--jade-soft)] text-[12px] font-bold text-[var(--jade)] ring-1 ring-[var(--border)]">
                     {avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -165,6 +165,11 @@ export function Navbar() {
                       userInitial
                     )}
                   </span>
+                ) : (
+                  <ChevronDown
+                    className="h-3.5 w-3.5 opacity-75 transition-transform duration-150 group-hover:rotate-180"
+                    aria-hidden="true"
+                  />
                 )}
               </Link>
 
@@ -191,7 +196,7 @@ export function Navbar() {
                     <>
                       <Link
                         href="/tai-khoan?mode=signin"
-                        className="rounded-xl bg-[var(--jade)] px-3 py-2 text-center text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                        className="rounded-xl bg-[var(--jade)] px-3 py-2 text-center text-[13.5px] font-semibold text-[var(--jade-fg)] transition-opacity hover:opacity-90"
                       >
                         {t.account.signInBtn}
                       </Link>

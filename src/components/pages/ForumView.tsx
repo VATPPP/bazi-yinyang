@@ -512,7 +512,7 @@ export function ForumView() {
                 setComposerError(null);
                 setComposerOpen((prev) => !prev);
               }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--jade)] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--jade-hover)]"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--jade)] px-4 py-2.5 text-[14px] font-semibold text-[var(--jade-fg)] transition-colors hover:bg-[var(--jade-hover)]"
             >
               {composerOpen ? (
                 <>
@@ -675,7 +675,7 @@ export function ForumView() {
               <button
                 type="submit"
                 disabled={composerSubmitting}
-                className="cursor-pointer rounded-xl bg-[var(--jade)] px-5 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--jade-hover)] disabled:opacity-60"
+                className="cursor-pointer rounded-xl bg-[var(--jade)] px-5 py-2 text-[14px] font-semibold text-[var(--jade-fg)] transition-colors hover:bg-[var(--jade-hover)] disabled:opacity-60"
               >
                 {composerSubmitting ? F.submitting : F.submitPostBtn}
               </button>
@@ -794,7 +794,7 @@ export function ForumView() {
                           type="button"
                           disabled={savingPostId === post.id}
                           onClick={() => void handleSavePostEdit(post.id)}
-                          className="cursor-pointer rounded-lg bg-[var(--jade)] px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-[var(--jade-hover)] disabled:opacity-60"
+                          className="cursor-pointer rounded-lg bg-[var(--jade)] px-4 py-1.5 text-[13px] font-semibold text-[var(--jade-fg)] hover:bg-[var(--jade-hover)] disabled:opacity-60"
                         >
                           {savingPostId === post.id ? F.saving : F.saveChangesBtn}
                         </button>
