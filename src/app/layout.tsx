@@ -54,6 +54,7 @@ export default function RootLayout({
     <html
       lang="vi"
       data-theme="light"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${beVietnamPro.variable} ${lora.variable} h-full antialiased`}
     >
